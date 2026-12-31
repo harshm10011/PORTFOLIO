@@ -34,7 +34,7 @@ pub fn place_environment(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioPar
             let rows = if layer == 0 { 6i64 } else { 4i64 }
             for r in 0..rows {
                 for c in 0..2 {
-                    let ws = seed * 13u64 + r.to_u64() * 7u64 + c.to_u64()
+                    let ws = seed * 13u64 + r.to_u64() * 7u64 + c
                     let roll = hash01(ws)
                     if roll > 0.865 { // ~13.5% lit
                         let wx = bx + (if c == 0 { -0.22 } else { 0.22 }) * bw
@@ -76,7 +76,7 @@ pub fn place_environment(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioPar
                 let is_about = row == 2 && bi == 4
                 let bc = if p.ao_only { v(0.82, 0.82, 0.82) } else if is_about { v(0.95, 0.54, 0.40) } else { b_cols[(row * 3 + bi) % 5] }
                 let em = if !p.ao_only && p.level >= 6 && is_about { v(1.8, 0.85, 0.48) } else { v(0.0, 0.0, 0.0) }
-                let bh = 0.30 + hash01((row * 17 + bi).to_u64()) * 0.11
+                let bh = 0.30 + hash01(row * 17u64 + bi) * 0.11
                 let bx = if is_about { -3.02 } else { -3.14 }
                 s.instance(g.unit_box, scaled_at(bx, sy + bh * 0.5, bz, 0.34, bh, 0.11),
                     bloodshot.Material3D { albedo: bc, roughness: 0.65, emission: em })
@@ -101,7 +101,7 @@ pub fn place_environment(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioPar
             extinction: v(0.065, 0.072, 0.095)
             source: v(0.04, 0.065, 0.16)
             roll: t_s * 0.35
-            folds: 2.0
+            folds: 0.65
             seed: 42u64
         })
     }
@@ -110,13 +110,13 @@ pub fn place_environment(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioPar
     if p.level >= 8 && !p.ao_only {
         let rm = rain_mat()
         for i in 0..42 {
-            let fi = i.to_u64()
+            let fi = i
             let rx = -1.6 + hash01(fi * 19u64 + 3u64) * 3.2
             let rz = -3.05 - hash01(fi * 23u64 + 5u64) * 2.4
             let speed = 5.4 + hash01(fi * 29u64) * 2.4
             let raw_y = 3.6 - (t_s * speed + hash01(fi * 37u64) * 4.2)
             let wrapped_y = 1.0 + (raw_y - std.f32.floor((raw_y - 1.0) / 2.8) * 2.8 - 1.0)
-            let xf = scaled_at(rx, wrapped_y, rz, 0.008, 0.28, 0.008).rotated_about(v(0.0, 0.0, 1.0), 0.16)
+            let xf = scaled_at(rx, wrapped_y, rz, 0.004, 0.24, 0.004).rotated_about(v(0.0, 0.0, 1.0), 0.16)
             s.instance(g.unit_box, xf, rm.clone())
         }
     }

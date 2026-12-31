@@ -21,7 +21,6 @@ pub struct StudioMeshes {
     pub saturn_ring: bloodshot.MeshId
 }
 
-@derive(Copy)
 pub struct NightStudioRig {
     pub meshes: StudioMeshes
     pub params: StudioParams
@@ -41,25 +40,25 @@ priv fn configure_lights(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioPar
         s.area_light(g.panel, v(-0.25, 2.55, -2.1), v(0.0, 1.1, -1.7), v(0.0, 1.0, 0.0), 2.8, 2.2, v(58.0, 72.0, 118.0))
         return
     }
-    // LEVEL 3+: One coherent directional moonlight key light + opposite warm brass lamp practical
-    s.directional(g.panel, v(-0.22, -0.45, 0.86), 2.6, v(1.35, 1.72, 2.95))
+    // LEVEL 3+: One coherent directional moonlight key light + rich opposite warm brass lamp practical
+    s.directional(g.panel, v(-0.22, -0.45, 0.86), 2.4, v(1.55, 1.98, 3.45))
     s.point_light(g.panel, bloodshot.PointLight3D {
-        position: v(2.60, 2.18, -1.32)
-        intensity: v(14.5, 9.2, 4.2)
-        softening2: 0.22
-        radius: 0.18
+        position: v(2.55, 2.18, -1.32)
+        intensity: v(36.0, 21.0, 8.2)
+        softening2: 0.25
+        radius: 0.22
     })
     if p.level >= 6 {
         // Capped nearest real accent lights (pink/cyan Saturn + subtle monitor glow)
         s.point_light(g.panel, bloodshot.PointLight3D {
-            position: v(2.15, 2.98, -2.18)
-            intensity: v(4.2 * pulse, 0.9 * pulse, 2.6 * pulse)
+            position: v(2.15, 2.98, -2.14)
+            intensity: v(8.2 * pulse, 1.6 * pulse, 5.0 * pulse)
             softening2: 0.28
-            radius: 0.14
+            radius: 0.16
         })
         s.point_light(g.panel, bloodshot.PointLight3D {
-            position: v(-0.35, 1.24, -1.48)
-            intensity: v(1.4, 1.8, 3.2)
+            position: v(-0.35, 1.24, -1.45)
+            intensity: v(2.2, 2.8, 5.2)
             softening2: 0.30
             radius: 0.24
         })
@@ -68,11 +67,11 @@ priv fn configure_lights(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioPar
         // Subtle lamp beam cone aimed gently across desk
         s.spot(g.panel, bloodshot.Spot3D {
             center: v(2.75, 2.25, -1.38)
-            aim: v(1.25, 0.82, -1.55)
-            radiance: v(42.0, 26.0, 12.0)
-            width: 0.32, height: 0.32
-            inner_deg: 22.0, outer_deg: 48.0
-            scatter: 0.75
+            aim: v(1.15, 0.82, -1.55)
+            radiance: v(68.0, 42.0, 18.0)
+            width: 0.36, height: 0.36
+            inner_deg: 24.0, outer_deg: 52.0
+            scatter: 0.82
         })
     }
 }
@@ -147,10 +146,13 @@ impl bloodshot.Painter for NightStudioRig {
                 bloodshot.Fog {}
             }
 
-            let spp: u32 = if p.draft { 32u32 } else { 48u32 }
-            let bounces: u32 = if p.ao_only { 2u32 } else if p.level >= 3 { 5u32 } else { 3u32 }
+            let spp: u32 = if p.draft { 20u32 } else { 28u32 }
+            let bounces: u32 = if p.ao_only { 2u32 } else if p.level >= 3 { 4u32 } else { 3u32 }
             stage.scene3d.begin_shutter(open, close, bloodshot.Trace3D {
                 spp, bounces
+                opaque_spp: if p.draft { 16u32 } else { 24u32 }
+                adaptive_error: if p.ao_only { 0.0 } else { 0.035 }
+                min_spp: 8u32
                 sample_key: .Some(101u64 + p.level.to_u64() * 7u64)
                 denoise_passes: 3u32
                 coverage_filter: 0.65
@@ -258,8 +260,8 @@ pub fn run(args: Vec<str>) -> u8 needs {
 } {
     let fp = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
     try {
-        let p = bind_params(mut fp)?
         fp.apply_cli_overrides()?
+        let p = bind_params(mut fp)?
         let .Some(opts) = fp.finish()? else { return 0u8 }
         if !opts.uses_audio() {
             return bloodshot.run_scene_cli(build_scene(p, .None)?, opts)

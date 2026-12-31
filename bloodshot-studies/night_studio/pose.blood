@@ -3,8 +3,9 @@ namespace bloodshot.night_studio
 
 pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
 
+@overflow(wrap)
 pub fn hash01(seed: u64) -> f32 {
-    let mut x = seed ^ 0x9e3779b97f4a7c15u64
+    let x = seed ^ 0x9e3779b97f4a7c15u64
     x = (x ^ (x >> 30u64)) * 0xbf58476d1ce4e5b9u64
     x = (x ^ (x >> 27u64)) * 0x94d049bb133111ebu64
     x = x ^ (x >> 31u64)

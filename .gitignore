@@ -4,6 +4,7 @@ apps/api/.env
 apps/api/data/uploads/*
 !apps/api/data/uploads/.gitkeep
 blood/
+renders/
 *.blend1
 *.log
 .DS_Store

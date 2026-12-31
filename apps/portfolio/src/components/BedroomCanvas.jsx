@@ -5,17 +5,18 @@ import { createPbrLibrary } from "../render/pbrTextures.js";
 import { createNightStudioEnvironment } from "../render/nightEnv.js";
 import { createOpticsPipeline } from "../render/opticsPipeline.js";
 import { createAtmosphere } from "../render/atmosphere.js";
+import { createPlanarReflections } from "../render/planarReflections.js";
 
 // Camera stops converted from Blender (x, y, z) -> Three.js Y-up (x, z, -y)
 export const CAMERA_STOPS = {
-  welcome: { pos: [0.76, 2.16, 3.85], target: [-0.28, 1.42, -1.45], fov: 46 },
-  work: { pos: [-0.35, 1.34, -1.04], target: [-0.35, 1.24, -1.94], fov: 42 },
-  experience: { pos: [-2.18, 2.02, -0.22], target: [-2.38, 2.02, -2.55], fov: 42 },
-  beyond: { pos: [1.55, 2.02, -0.58], target: [2.10, 2.02, -2.54], fov: 42 },
-  bookshelf: { pos: [-0.85, 1.45, 0.35], target: [-3.30, 1.38, -0.55], fov: 44 },
-  about: { pos: [-1.45, 1.46, -0.18], target: [-3.15, 1.42, -0.55], fov: 38 },
-  kindWords: { pos: [0.86, 1.56, -0.68], target: [0.86, 0.80, -1.62], fov: 42 },
-  sayHi: { pos: [1.18, 1.38, -0.58], target: [1.18, 0.82, -1.28], fov: 38 },
+  welcome: { pos: [0.95, 2.02, 4.90], target: [-0.28, 1.50, -1.65], fov: 56 },
+  work: { pos: [-0.35, 1.32, -1.02], target: [-0.35, 1.24, -1.94], fov: 44 },
+  experience: { pos: [-2.18, 2.02, -0.22], target: [-2.38, 2.02, -2.55], fov: 44 },
+  beyond: { pos: [1.55, 2.02, -0.58], target: [2.10, 2.02, -2.54], fov: 44 },
+  bookshelf: { pos: [-0.72, 1.44, 0.42], target: [-3.30, 1.38, -0.55], fov: 46 },
+  about: { pos: [-1.45, 1.46, -0.18], target: [-3.15, 1.42, -0.55], fov: 40 },
+  kindWords: { pos: [0.86, 1.56, -0.68], target: [0.86, 0.80, -1.62], fov: 44 },
+  sayHi: { pos: [1.18, 1.38, -0.58], target: [1.18, 0.82, -1.28], fov: 40 },
 };
 
 function resolveHotspot(obj) {
@@ -26,7 +27,13 @@ function resolveHotspot(obj) {
     if (n.startsWith("HOTSPOT_POSTER") || n.startsWith("Poster") || n === "PhotoStrip") return "poster";
     if (n.startsWith("HOTSPOT_CORKBOARD") || n.startsWith("Note_") || n.startsWith("Pin_Note_")) return "corkboard";
     if (n.startsWith("HOTSPOT_ABOUT_BOOK")) return "aboutBook";
-    if (n.startsWith("HOTSPOT_BOOKSHELF") || n.startsWith("Book_") || n.startsWith("Shelf")) return "bookshelf";
+    if (n.startsWith("Book_")) {
+      const parts = n.split("_");
+      const row = Number(parts[1]) || 0;
+      const col = Number(parts[2]) || 0;
+      return `shelfBook:${(row * 3 + col) % 10}`;
+    }
+    if (n.startsWith("HOTSPOT_BOOKSHELF") || n.startsWith("Shelf")) return "bookshelf";
     if (n.startsWith("HOTSPOT_LAMP") || n.startsWith("Lamp")) return "lamp";
     if (n.startsWith("HOTSPOT_LETTERS") || n.startsWith("WaxSeal_") || n === "CuttingMat") return "letters";
     if (n.startsWith("HOTSPOT_CONSOLE") || n.startsWith("Console")) return "console";
@@ -85,7 +92,7 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
   const sceneObjectsRef = useRef({ screenMat: null, maxAniso: 4 });
   const [hoverLabel, setHoverLabel] = useState(null);
   const [loaded, setLoaded] = useState(false);
-  const [qualityLabel, setQualityLabel] = useState("Cinema HDR");
+  const [qualityLabel, setQualityLabel] = useState("Cinema Film · ACES");
 
   sectionRef.current = activeSection;
   lampRef.current = lampOn;
@@ -102,7 +109,7 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
       if (e.target && ["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) return;
       if (e.key === "g" || e.key === "G") {
         cinemaRef.current = !cinemaRef.current;
-        setQualityLabel(cinemaRef.current ? "Cinema HDR" : "Balanced");
+        setQualityLabel(cinemaRef.current ? "Cinema Film · ACES" : "Balanced");
       }
     }
     window.addEventListener("keydown", onKey);
@@ -130,41 +137,45 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
     if (!container) return;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color("#0b091e");
-    scene.fog = new THREE.FogExp2("#0d0b24", 0.042);
+    scene.background = new THREE.Color("#141038");
+    scene.fog = new THREE.FogExp2("#141038", 0.022);
 
     const camera = new THREE.PerspectiveCamera(46, container.clientWidth / container.clientHeight, 0.1, 50);
     camera.position.set(...CAMERA_STOPS.welcome.pos);
 
     const renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: false, // MSAA runs inside half-float EffectComposer; avoids double-AA overhead
       powerPreference: "high-performance",
       alpha: false,
+      stencil: false,
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.24;
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.autoUpdate = false; // static scene: bake shadow map once after GLB loads!
+    renderer.shadowMap.needsUpdate = true;
     container.appendChild(renderer.domElement);
 
-    // Custom PBR texture library + PMREM Night Studio HDR environment + Optics pipeline + Atmosphere
+    // Custom PBR texture library + PMREM Night Studio HDR environment + Planar Reflections + Optics + Atmosphere
     const pbr = createPbrLibrary(renderer);
     sceneObjectsRef.current.maxAniso = pbr.maxAniso;
     const env = createNightStudioEnvironment(renderer);
     scene.environment = env.texture;
-    scene.environmentIntensity = 0.72;
+    scene.environmentIntensity = 0.88;
 
+    const planar = createPlanarReflections(scene);
     const optics = createOpticsPipeline(renderer, scene, camera, container.clientWidth, container.clientHeight);
     const atmosphere = createAtmosphere(scene, pbr.contactShadow);
 
-    // Balanced lighting with dynamic lamp + synchronized local warm bounce (zero double counting)
-    const hemi = new THREE.HemisphereLight("#6978d8", "#2d1a1c", 0.56);
+    // Brighter crisp cozy room lighting matching the reference purple-indigo + warm amber contrast
+    const hemi = new THREE.HemisphereLight("#828cf2", "#47292c", 0.92);
     scene.add(hemi);
 
-    const lampLight = new THREE.PointLight("#ffad54", lampRef.current ? 22 : 0, 10.5, 1.5);
+    const lampLight = new THREE.PointLight("#ffb666", lampRef.current ? 26 : 0, 11.5, 1.4);
     lampLight.position.set(2.55, 2.15, -1.25);
     lampLight.castShadow = true;
     lampLight.shadow.mapSize.set(1024, 1024);
@@ -173,32 +184,32 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
     scene.add(lampLight);
 
     // Local warm bounce light synced with standing lamp (switches cleanly off with zero residual glow)
-    const lampBounce = new THREE.PointLight("#ff9b52", lampRef.current ? 6.2 : 0, 6.2, 1.7);
+    const lampBounce = new THREE.PointLight("#ffa45c", lampRef.current ? 7.8 : 0, 7.0, 1.6);
     lampBounce.position.set(1.55, 1.45, -1.45);
     scene.add(lampBounce);
 
-    const moonLight = new THREE.PointLight("#7ba6ff", 16, 11, 1.45);
+    const moonLight = new THREE.PointLight("#8ab6ff", 22, 12, 1.35);
     moonLight.position.set(-0.25, 2.48, -2.05);
     scene.add(moonLight);
 
-    const crtGlow = new THREE.PointLight("#a8bcff", 3.8, 4.2, 1.8);
+    const crtGlow = new THREE.PointLight("#b6c6ff", 4.6, 4.8, 1.7);
     crtGlow.position.set(-0.35, 1.24, -1.42);
     scene.add(crtGlow);
 
-    const saturnLight = new THREE.PointLight("#ff449e", 6.2, 5.5, 1.6);
+    const saturnLight = new THREE.PointLight("#ff4fa3", 7.2, 6.2, 1.5);
     saturnLight.position.set(2.15, 2.95, -2.08);
     scene.add(saturnLight);
 
-    const saturnCyan = new THREE.PointLight("#32ebff", 2.8, 4.2, 1.7);
+    const saturnCyan = new THREE.PointLight("#32ebff", 3.6, 4.8, 1.6);
     saturnCyan.position.set(2.25, 2.85, -1.85);
     scene.add(saturnCyan);
 
-    const shelfGlow = new THREE.PointLight("#ffaa78", 3.0, 4.0, 1.8);
+    const shelfGlow = new THREE.PointLight("#ffaa78", 1.85, 4.2, 1.8);
     shelfGlow.position.set(-2.45, 1.45, -0.55);
     scene.add(shelfGlow);
 
-    const fillFront = new THREE.DirectionalLight("#958cf5", 0.42);
-    fillFront.position.set(1.2, 3.6, 4.6);
+    const fillFront = new THREE.DirectionalLight("#a8a2ff", 0.85);
+    fillFront.position.set(1.2, 3.8, 5.2);
     scene.add(fillFront);
 
     let lampMat = null;
@@ -282,6 +293,8 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
             });
           } else if (n === "CelestialRug") {
             applyPlanarTopUV(child);
+            child.position.y += 0.008; // sit cleanly above floor planar reflector so woven rug stays matte
+            child.renderOrder = 3;
             child.material = new THREE.MeshStandardMaterial({
               map: pbr.rug,
               normalMap: pbr.fabric.normalMap,
@@ -380,21 +393,39 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
         });
 
         scene.add(root);
+        // Bake static shadows once after the high-poly room finishes loading (massive FPS win!)
+        renderer.shadowMap.needsUpdate = true;
         setLoaded(true);
       },
       undefined,
       (err) => console.error("Failed to load bedroom.glb:", err)
     );
 
-    // Pointer parallax & hotspot raycasting
+    // Pointer parallax & throttled hotspot raycasting (avoids 420k-tri CPU raycast stalls!)
     const pointer = new THREE.Vector2(0, 0);
     const raycaster = new THREE.Raycaster();
     let hovered = null;
+    let lastRaycast = 0;
 
     function onPointerMove(e) {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      const now = performance.now();
+      if (now - lastRaycast < 65) return; // ~15 Hz hover picking is instant & saves CPU during transitions
+      lastRaycast = now;
+
+      // Only raycast when the room itself is directly interactive
+      const sec = sectionRef.current;
+      if (sec !== "welcome" && sec !== "experience" && sec !== "bookshelf") {
+        if (hovered) {
+          hovered = null;
+          renderer.domElement.style.cursor = "default";
+          setHoverLabel(null);
+        }
+        return;
+      }
 
       raycaster.setFromCamera(pointer, camera);
       const hits = raycaster.intersectObjects(interactiveMeshes, false);
@@ -402,7 +433,13 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
       if (hitKey !== hovered) {
         hovered = hitKey;
         renderer.domElement.style.cursor = hitKey ? "pointer" : "default";
-        setHoverLabel(hitKey ? HOTSPOT_LABELS[hitKey] : null);
+        setHoverLabel(
+          hitKey
+            ? hitKey.startsWith("shelfBook:")
+              ? "Open Book Note"
+              : HOTSPOT_LABELS[hitKey]
+            : null
+        );
       }
     }
 
@@ -416,32 +453,61 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
       const h = container.clientHeight;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
       renderer.setSize(w, h);
       optics.resize(w, h);
     }
 
-    renderer.domElement.addEventListener("pointermove", onPointerMove);
+    renderer.domElement.addEventListener("pointermove", onPointerMove, { passive: true });
     renderer.domElement.addEventListener("click", onClick);
     window.addEventListener("resize", onResize);
 
-    // Smooth camera & synchronized lamp bounce loop
+    // Frame-rate-independent critically-damped camera inertia (soft launch, silky glide, gentle settle)
     const curPos = new THREE.Vector3(...CAMERA_STOPS.welcome.pos);
     const curTarget = new THREE.Vector3(...CAMERA_STOPS.welcome.target);
+    const posVel = new THREE.Vector3();
+    const tgtVel = new THREE.Vector3();
     const goalPos = new THREE.Vector3();
     const goalTarget = new THREE.Vector3();
+    let fovVel = 0;
     const clock = new THREE.Clock();
     let lampMix = lampRef.current ? 1 : 0;
+    let prevLampOn = lampRef.current;
+    let elapsed = 0;
     let rafId = 0;
+
+    // Exact critically-damped spring (smooth acceleration + zero overshoot)
+    function dampVec(cur, target, vel, omega, dt) {
+      const e = Math.exp(-omega * dt);
+      const dx = cur.x - target.x;
+      const dy = cur.y - target.y;
+      const dz = cur.z - target.z;
+      const tx = (vel.x + omega * dx) * dt;
+      const ty = (vel.y + omega * dy) * dt;
+      const tz = (vel.z + omega * dz) * dt;
+      vel.x = (vel.x - omega * tx) * e;
+      vel.y = (vel.y - omega * ty) * e;
+      vel.z = (vel.z - omega * tz) * e;
+      cur.x = target.x + (dx + tx) * e;
+      cur.y = target.y + (dy + ty) * e;
+      cur.z = target.z + (dz + tz) * e;
+    }
 
     function animate() {
       rafId = requestAnimationFrame(animate);
-      const t = clock.getElapsedTime();
+      const dt = Math.min(clock.getDelta(), 0.05); // clamp dt so GC/tab spikes never snap camera
+      elapsed += dt;
+      const t = elapsed;
       const stop = CAMERA_STOPS[sectionRef.current] || CAMERA_STOPS.welcome;
 
-      // Smooth damped lamp + bounce transition (zero residual glow when off)
+      const lampAlpha = 1 - Math.exp(-4.8 * dt);
+
       const targetLamp = lampRef.current ? 1 : 0;
-      lampMix += (targetLamp - lampMix) * 0.1;
+      if (lampRef.current !== prevLampOn) {
+        prevLampOn = lampRef.current;
+        renderer.shadowMap.needsUpdate = true;
+      }
+      lampMix += (targetLamp - lampMix) * lampAlpha;
       lampLight.intensity = lampMix * 22;
       lampBounce.intensity = lampMix * 6.2;
       if (lampMat) {
@@ -451,18 +517,26 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
       // Parallax breathing offset
       const pStrength = sectionRef.current === "welcome" ? 0.22 : 0.065;
       goalPos.set(
-        stop.pos[0] + pointer.x * pStrength + Math.sin(t * 0.35) * 0.028,
-        stop.pos[1] + pointer.y * (pStrength * 0.52) + Math.cos(t * 0.42) * 0.018,
+        stop.pos[0] + pointer.x * pStrength + Math.sin(t * 0.35) * 0.024,
+        stop.pos[1] + pointer.y * (pStrength * 0.5) + Math.cos(t * 0.42) * 0.015,
         stop.pos[2]
       );
       goalTarget.set(stop.target[0], stop.target[1], stop.target[2]);
 
-      curPos.lerp(goalPos, 0.055);
-      curTarget.lerp(goalTarget, 0.06);
+      // Flowing unhurried omega ~3.4 (~1.35s smooth sweep from stop to stop)
+      dampVec(curPos, goalPos, posVel, 3.4, dt);
+      dampVec(curTarget, goalTarget, tgtVel, 3.7, dt);
       camera.position.copy(curPos);
       camera.lookAt(curTarget);
-      camera.fov += (stop.fov - camera.fov) * 0.06;
-      camera.updateProjectionMatrix();
+      if (Math.abs(stop.fov - camera.fov) > 0.01 || Math.abs(fovVel) > 0.01) {
+        const omegaF = 3.2;
+        const eF = Math.exp(-omegaF * dt);
+        const df = camera.fov - stop.fov;
+        const tf = (fovVel + omegaF * df) * dt;
+        fovVel = (fovVel - omegaF * tf) * eF;
+        camera.fov = stop.fov + (df + tf) * eF;
+        camera.updateProjectionMatrix();
+      }
 
       // Living neon Saturn & fairy light gentle pulse
       const neonPulse = 1.0 + Math.sin(t * 1.55) * 0.08;
@@ -475,6 +549,8 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
       crtGlow.intensity = 3.6 + Math.sin(t * 2.0) * 0.2;
 
       atmosphere.update(t);
+      const isMoving = curPos.distanceToSquared(goalPos) > 0.015 || curTarget.distanceToSquared(goalTarget) > 0.012;
+      planar.update(lampMix, sectionRef.current, cinemaRef.current, isMoving);
 
       if (cinemaRef.current) {
         optics.render(t);
@@ -490,6 +566,7 @@ export default function BedroomCanvas({ activeSection, lampOn, wallpaperUrl, onH
       renderer.domElement.removeEventListener("click", onClick);
       window.removeEventListener("resize", onResize);
       atmosphere.dispose();
+      planar.dispose();
       optics.dispose();
       env.dispose();
       pbr.dispose();

@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import BedroomCanvas from "./components/BedroomCanvas.jsx";
 import LinkQuestGame from "./components/LinkQuestGame.jsx";
+import StoryBookModal from "./components/StoryBookModal.jsx";
 
 const SECTIONS = [
   { id: "welcome", label: "Welcome" },
@@ -82,7 +83,7 @@ export default function App() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [lampOn, setLampOn] = useState(true);
   const [liveStatus, setLiveStatus] = useState("connecting");
-  const [activeFolder, setActiveFolder] = useState("caseStudies");
+  const [activeFolder, setActiveFolder] = useState("desktop"); // desktop | caseStudies | vibeCoded
   const [vibeIdx, setVibeIdx] = useState(0);
   const [modal, setModal] = useState(null); // { type, item }
   const [chapterIdx, setChapterIdx] = useState(0);
@@ -146,7 +147,7 @@ export default function App() {
       });
       setTimeout(() => {
         wheelLock.current = false;
-      }, 650);
+      }, 1050);
     }
     function onKey(e) {
       if (e.key === "Escape" && modal) {
@@ -186,6 +187,10 @@ export default function App() {
       goToSection("beyond");
     } else if (kind === "bookshelf") {
       goToSection("bookshelf");
+    } else if (typeof kind === "string" && kind.startsWith("shelfBook:")) {
+      const n = Number(kind.split(":")[1]) || 0;
+      goToSection("bookshelf");
+      setModal({ type: "shelfBook", index: n });
     } else if (kind === "aboutBook") {
       goToSection("about");
       setModal({ type: "book" });
@@ -252,8 +257,13 @@ export default function App() {
         </div>
       </header>
 
-      {/* Right-edge Vertical Room Section Navigation */}
-      <nav className="dot-nav" aria-label="Room sections">
+      {/* Right-edge Liquid Glass Vertical Navigation with Sliding Pill */}
+      <nav className="dot-nav liquid-sidebar" aria-label="Room sections">
+        <span
+          className="liquid-active-thumb"
+          style={{ transform: `translate3d(0, ${activeIdx * 24}px, 0)` }}
+          aria-hidden="true"
+        />
         {SECTIONS.map((s, idx) => (
           <button
             key={s.id}
@@ -276,11 +286,18 @@ export default function App() {
       {activeSection === "welcome" && content && (
         <section className="overlay welcome-overlay">
           <div className="welcome-eyebrow">{profile.eyebrow}</div>
-          <h1 className="welcome-title">{profile.name}</h1>
+          <div className="figma-name-box">
+            <h1 className="welcome-title">{profile.name}</h1>
+            <span className="name-corner tl" />
+            <span className="name-corner tr" />
+            <span className="name-corner bl" />
+            <span className="name-corner br" />
+            <span className="cursor-pointer-blue" aria-hidden="true" />
+          </div>
 
           <div className="figma-box-wrap">
             <span className="cursor-badge left">
-              <span className="cursor-arrow" />
+              <span className="cursor-pointer-orange" aria-hidden="true" />
               {profile.badgeLeft}
             </span>
             <div className="figma-select-box">
@@ -291,7 +308,6 @@ export default function App() {
               {profile.role}
             </div>
             <span className="cursor-badge right">
-              <span className="cursor-arrow" />
               {profile.badgeRight}
             </span>
           </div>
@@ -310,38 +326,99 @@ export default function App() {
       )}
 
       {/* ===========================
-          SECTION 2: WORK (Monitor OS)
+          SECTION 2: WORK (Monitor OS — Clean Two-Folder Desktop)
          =========================== */}
       {activeSection === "work" && content && (
         <section className="overlay center-overlay">
           <div className="monitor-os-frame">
             <div
-              className="monitor-os-wallpaper"
+              className="monitor-os-wallpaper iridescent-os"
               style={{
-                backgroundImage: `linear-gradient(135deg, rgba(226,232,255,0.68), rgba(248,218,212,0.58)), url(${monitor.wallpaperUrl || "/assets/monitor-wallpaper.png"})`,
+                backgroundImage: `linear-gradient(125deg, rgba(169,214,255,0.88) 0%, rgba(212,199,255,0.84) 48%, rgba(255,212,188,0.88) 100%), url(${monitor.wallpaperUrl || "/assets/monitor-wallpaper.png"})`,
               }}
             />
-            <div className="monitor-os-bar">
-              <span className="os-brand">{monitor.osLabel || "HarshOS · Studio"}</span>
-              <div className="os-tabs">
-                <button
-                  className={activeFolder === "caseStudies" ? "active" : ""}
-                  onClick={() => setActiveFolder("caseStudies")}
-                >
-                  <Folder size={13} /> Case Studies ({caseStudies.length})
-                </button>
-                <button
-                  className={activeFolder === "vibeCoded" ? "active" : ""}
-                  onClick={() => setActiveFolder("vibeCoded")}
-                >
-                  <Folder size={13} /> Vibe Coded ({vibeProjects.length})
-                </button>
+            <div className="monitor-os-bar clean-os-bar">
+              <div className="os-left-cluster">
+                {activeFolder !== "desktop" && (
+                  <button className="os-back-btn" onClick={() => setActiveFolder("desktop")}>
+                    <ChevronLeft size={14} /> Desktop
+                  </button>
+                )}
+                <span className="os-brand">{profile.name || monitor.osLabel || "Harsh Mehrotra"}</span>
               </div>
+              {activeFolder !== "desktop" && (
+                <div className="os-tabs">
+                  <button
+                    className={activeFolder === "caseStudies" ? "active" : ""}
+                    onClick={() => setActiveFolder("caseStudies")}
+                  >
+                    <Folder size={13} /> Case Studies ({caseStudies.length})
+                  </button>
+                  <button
+                    className={activeFolder === "vibeCoded" ? "active" : ""}
+                    onClick={() => setActiveFolder("vibeCoded")}
+                  >
+                    <Folder size={13} /> Vibe Coded ({vibeProjects.length})
+                  </button>
+                </div>
+              )}
               <span className="os-clock">{clockText}</span>
             </div>
 
             <div className="monitor-os-body">
-              {activeFolder === "caseStudies" ? (
+              {activeFolder === "desktop" ? (
+                <div className="os-folder-stage">
+                  {/* Case Studies Folder */}
+                  <button className="os-folder-tile" onClick={() => setActiveFolder("caseStudies")}>
+                    <div className="os-folder-cards">
+                      {caseStudies.slice(0, 3).map((cs, ci) => (
+                        <div
+                          key={cs.id}
+                          className={`os-peek-card c${ci}`}
+                          style={
+                            cs.imageUrl
+                              ? { backgroundImage: `url(${cs.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+                              : { background: cs.coverColor || "linear-gradient(135deg,#2563eb,#60a5fa)" }
+                          }
+                        >
+                          <span>{cs.title.split(" ")[0]}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="os-folder-front">
+                      <span className="os-folder-count">{caseStudies.length}</span>
+                      <span className="os-folder-pill design">Design <i /></span>
+                    </div>
+                    <h3>{monitor.caseStudiesTitle || "Case Studies"}</h3>
+                    <p>{caseStudies.length} projects · Product design</p>
+                  </button>
+
+                  {/* Vibe Coded Folder */}
+                  <button className="os-folder-tile" onClick={() => setActiveFolder("vibeCoded")}>
+                    <div className="os-folder-cards">
+                      {vibeProjects.slice(0, 3).map((vp, vi) => (
+                        <div
+                          key={vp.id}
+                          className={`os-peek-card c${vi}`}
+                          style={
+                            vp.imageUrl
+                              ? { backgroundImage: `url(${vp.imageUrl})`, backgroundSize: "cover", backgroundPosition: "center" }
+                              : { background: vp.coverColor || "linear-gradient(135deg,#10b981,#38bdf8)" }
+                          }
+                        >
+                          <span>{vp.title.split(" ")[0]}</span>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="os-folder-front">
+                      <span className="os-folder-count">{vibeProjects.length}</span>
+                      <span className="os-folder-pill live">Live <i /></span>
+                    </div>
+                    <h3>{monitor.vibeCodedTitle || "Vibe Coded"}</h3>
+                    <p>{vibeProjects.length} projects · Design + code</p>
+                  </button>
+                </div>
+              ) : activeFolder === "caseStudies" ? (
                 <div className="cs-grid">
                   {caseStudies.map((cs) => (
                     <article
@@ -451,8 +528,8 @@ export default function App() {
 
           <div className="section-chip bottom-left">
             <div className="chip-eyebrow">WORK · CURVED MONITOR</div>
-            <h2>{activeFolder === "caseStudies" ? monitor.caseStudiesTitle : monitor.vibeCodedTitle}</h2>
-            <p>{activeFolder === "caseStudies" ? monitor.caseStudiesSubtitle : monitor.vibeCodedSubtitle}</p>
+            <h2>{activeFolder === "desktop" ? "My Work" : activeFolder === "caseStudies" ? monitor.caseStudiesTitle : monitor.vibeCodedTitle}</h2>
+            <p>{activeFolder === "desktop" ? "Click a folder on the monitor desktop to explore." : activeFolder === "caseStudies" ? monitor.caseStudiesSubtitle : monitor.vibeCodedSubtitle}</p>
           </div>
         </section>
       )}
@@ -462,6 +539,14 @@ export default function App() {
          =========================== */}
       {activeSection === "experience" && content && (
         <section className="overlay corner-overlay">
+          <button
+            type="button"
+            className="poster-click-pill"
+            onClick={() => setModal({ type: "experience" })}
+          >
+            <span className="pill-dot" />
+            Click to read
+          </button>
           <div className="section-chip bottom-left">
             <div className="chip-eyebrow">EXPERIENCE · WALL POSTER</div>
             <h2>{content.experienceHeading}</h2>
@@ -515,12 +600,19 @@ export default function App() {
               <span>Standing lamp: {lampOn ? "On (Switch off)" : "Off (Switch on)"}</span>
             </button>
             <div className="spine-row">
-              {bookshelf.map((b) => (
-                <div key={b.id} className="book-spine" style={{ background: b.color }}>
+              {bookshelf.map((b, idx) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  className="book-spine"
+                  style={{ background: b.color }}
+                  title={b.title || b.label}
+                  onClick={() => setModal({ type: "shelfBook", index: idx })}
+                >
                   <span>{b.label}</span>
-                </div>
+                </button>
               ))}
-              <button className="book-spine about-highlight" onClick={() => { setActiveIdx(5); setModal({ type: "book" }); }}>
+              <button type="button" className="book-spine about-highlight" onClick={() => { setActiveIdx(5); setModal({ type: "book" }); }}>
                 <span>ABOUT ME</span>
               </button>
             </div>
@@ -538,43 +630,16 @@ export default function App() {
       )}
 
       {/* ===========================
-          SECTION 6: ABOUT ME
+          SECTION 6: ABOUT ME (3D Flipping Hardcover Storybook)
          =========================== */}
       {activeSection === "about" && content && (
-        <section className="overlay center-overlay">
-          <div className="storybook-spread">
-            <div className="book-spine-gutter" />
-            <div className="book-page left">
-              <div className="book-chapter-label">CHAPTER {safeChapter?.number}</div>
-              <h2 className="book-title">{safeChapter?.title}</h2>
-              <p className="book-body drop-cap">{safeChapter?.body}</p>
-            </div>
-            <div className="book-page right">
-              <ChapterMotif motif={safeChapter?.motif} />
-              <div className="book-caption">{safeChapter?.caption}</div>
-              <div className="book-chapters-list">
-                {chapters.map((ch, idx) => (
-                  <button
-                    key={ch.id}
-                    className={idx === chapterIdx ? "active" : ""}
-                    onClick={() => setChapterIdx(idx)}
-                  >
-                    <span>{ch.number}</span> {ch.title}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-          <div className="book-pagination-pill">
-            <button onClick={() => setChapterIdx((c) => Math.max(0, c - 1))} disabled={chapterIdx === 0} aria-label="Previous chapter">
-              <ChevronLeft size={16} />
-            </button>
-            <span>{chapterIdx + 1} / {chapters.length}</span>
-            <button onClick={() => setChapterIdx((c) => Math.min(chapters.length - 1, c + 1))} disabled={chapterIdx === chapters.length - 1} aria-label="Next chapter">
-              <ChevronRight size={16} />
-            </button>
-          </div>
-        </section>
+        <StoryBookModal
+          chapters={chapters}
+          chapterIdx={chapterIdx}
+          setChapterIdx={setChapterIdx}
+          ownerName={profile.name || "Harsh Mehrotra"}
+          onClose={() => setActiveIdx(0)}
+        />
       )}
 
       {/* ===========================
@@ -613,35 +678,40 @@ export default function App() {
          =========================== */}
       {activeSection === "sayHi" && content && (
         <section className="overlay center-overlay say-hi-layout">
-          <LinkQuestGame
-            links={socialLinks}
-            brand={consoleCfg.brand || "PIXEL · LINK"}
-            screenTitle={consoleCfg.screenTitle || "LINK QUEST"}
-          />
-          <div className="socials-card">
-            <div className="chip-eyebrow">SAY HI · LINKS</div>
+          <div className="socials-card how-to-play-card">
+            <div className="chip-eyebrow">Say hi</div>
             <h2>{consoleCfg.heading || "Find me online"}</h2>
-            <p>{consoleCfg.sub}</p>
-            <div className="social-list">
+            <p>{consoleCfg.sub || "My social links live in this little console."}</p>
+            <div className="htp-label">How to play</div>
+            <ol className="htp-steps">
+              <li><span>1</span>Click <strong>START GAME</strong>, or press Enter</li>
+              <li><span>2</span>Walk around with the arrow keys or D-pad</li>
+              <li><span>3</span>Walk up to a house to see a link, then press <strong>OPEN</strong></li>
+            </ol>
+            <div className="htp-label">Or reach me directly</div>
+            <div className="direct-link-pills">
               {socialLinks.map((sl) => (
-                <a key={sl.id} className="social-item" href={sl.url} target="_blank" rel="noreferrer">
-                  <span className="social-icon"><SocialIcon name={sl.icon} size={16} /></span>
-                  <div className="social-text">
-                    <strong>{sl.label}</strong>
-                    <span>{sl.handle}</span>
-                  </div>
-                  <ArrowUpRight size={15} />
+                <a key={sl.id} className="direct-pill" href={sl.url} target="_blank" rel="noreferrer">
+                  <SocialIcon name={sl.icon} size={13} />
+                  <strong>{sl.label}</strong>
+                  <span>{sl.handle}</span>
                 </a>
               ))}
             </div>
           </div>
+          <LinkQuestGame
+            links={socialLinks}
+            ownerName={profile.name || "HARSH MEHROTRA"}
+            brand={consoleCfg.brand || "PIXEL · LINK"}
+            screenTitle={consoleCfg.screenTitle || "LINK QUEST"}
+          />
         </section>
       )}
 
       {/* ===========================
-          MODALS (Poster, Case Study, Letter, Note, Book)
+          MODALS (Poster, Case Study, Letter, Note, Shelf Book)
          =========================== */}
-      {modal && (
+      {modal && modal.type !== "book" && (
         <div className="modal-backdrop" onClick={() => setModal(null)}>
           <div className="modal-inner" onClick={(e) => e.stopPropagation()}>
             <button
@@ -734,33 +804,66 @@ export default function App() {
               </div>
             )}
 
-            {modal.type === "book" && safeChapter && (
-              <div className="storybook-spread modal-book">
-                <div className="book-spine-gutter" />
-                <div className="book-page left">
-                  <div className="book-chapter-label">CHAPTER {safeChapter.number}</div>
-                  <h2 className="book-title">{safeChapter.title}</h2>
-                  <p className="book-body drop-cap">{safeChapter.body}</p>
-                </div>
-                <div className="book-page right">
-                  <ChapterMotif motif={safeChapter.motif} />
-                  <div className="book-caption">{safeChapter.caption}</div>
-                  <div className="book-chapters-list">
-                    {chapters.map((ch, idx) => (
+            {modal.type === "shelfBook" && bookshelf.length > 0 && (() => {
+              const curIdx = ((modal.index ?? 0) % bookshelf.length + bookshelf.length) % bookshelf.length;
+              const book = bookshelf[curIdx];
+              return (
+                <div className="storybook-spread modal-book shelf-book-modal" style={{ borderColor: book.color }}>
+                  <div className="book-spine-gutter" />
+                  <div className="book-page left">
+                    <div className="book-chapter-label" style={{ color: "#6b4c42" }}>
+                      <span className="shelf-book-chip" style={{ background: book.color }}>{book.label}</span>
+                      <span>BOOK {String(curIdx + 1).padStart(2, "0")} / {String(bookshelf.length).padStart(2, "0")}</span>
+                    </div>
+                    <h2 className="book-title">{book.title || book.label}</h2>
+                    {book.author && <div className="shelf-book-author">by {book.author}</div>}
+                    <p className="book-body drop-cap">
+                      {book.note || "Add your favorite quote, key takeaway, or summary for this book in the Admin Panel."}
+                    </p>
+                    {book.url && (
+                      <a className="shelf-book-link" href={book.url} target="_blank" rel="noreferrer">
+                        Open link <ExternalLink size={14} />
+                      </a>
+                    )}
+                  </div>
+                  <div className="book-page right">
+                    <div className="shelf-book-cover" style={{ background: book.color }}>
+                      <span>{book.label}</span>
+                    </div>
+                    <div className="shelf-book-nav">
                       <button
-                        key={ch.id}
-                        className={idx === chapterIdx ? "active" : ""}
-                        onClick={() => setChapterIdx(idx)}
+                        type="button"
+                        onClick={() => setModal({ type: "shelfBook", index: curIdx - 1 })}
+                        aria-label="Previous book"
                       >
-                        <span>{ch.number}</span> {ch.title}
+                        <ChevronLeft size={16} /> Prev
                       </button>
-                    ))}
+                      <button
+                        type="button"
+                        onClick={() => setModal({ type: "shelfBook", index: curIdx + 1 })}
+                        aria-label="Next book"
+                      >
+                        Next <ChevronRight size={16} />
+                      </button>
+                    </div>
                   </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
+
           </div>
         </div>
+      )}
+
+      {/* Standalone 3D Flipping About Me Storybook modal (no double backdrop/close) */}
+      {modal?.type === "book" && safeChapter && (
+        <StoryBookModal
+          chapters={chapters}
+          chapterIdx={chapterIdx}
+          setChapterIdx={setChapterIdx}
+          ownerName={profile.name || "Harsh Mehrotra"}
+          onClose={() => setModal(null)}
+        />
       )}
     </div>
   );

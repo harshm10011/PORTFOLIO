@@ -6,7 +6,11 @@ import { ShaderPass } from "three/examples/jsm/postprocessing/ShaderPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 
 /**
- * Custom linear-space subtle cinema lens + grade pass (no harsh halos, no double tone mapping).
+ * Linear-space feature-film color grade pass (no double tone mapping):
+ *  - Subtle 35mm crimson-amber halation on bright highlights
+ *  - Three-way Lift / Gamma / Gain split toning (deep cool indigo-teal shadows, warm golden tungsten highlights)
+ *  - Film-negative shadow desaturation + gentle S-curve contrast + selective vibrance
+ *  - Soft anamorphic elliptical vignette, edge chromatic dispersion & fine animated 35mm grain
  * OutputPass runs once afterward to apply ACES Filmic tone mapping and linear -> sRGB encoding.
  */
 const LensGradeShader = {
@@ -14,10 +18,15 @@ const LensGradeShader = {
     tDiffuse: { value: null },
     uTime: { value: 0 },
     uResolution: { value: new THREE.Vector2(1280, 720) },
-    uVignette: { value: 0.28 },
-    uChroma: { value: 0.0011 },
-    uGrain: { value: 0.016 },
-    uWarmth: { value: 0.03 },
+    uVignette: { value: 0.24 },
+    uChroma: { value: 0.0012 },
+    uGrain: { value: 0.014 },
+    uHalation: { value: 0.14 },
+    uContrast: { value: 1.07 },
+    uSaturation: { value: 1.12 },
+    uShadowTint: { value: new THREE.Color(0.90, 0.94, 1.09) },
+    uMidTint: { value: new THREE.Color(1.00, 0.99, 1.02) },
+    uHighTint: { value: new THREE.Color(1.09, 1.01, 0.90) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -33,7 +42,12 @@ const LensGradeShader = {
     uniform float uVignette;
     uniform float uChroma;
     uniform float uGrain;
-    uniform float uWarmth;
+    uniform float uHalation;
+    uniform float uContrast;
+    uniform float uSaturation;
+    uniform vec3 uShadowTint;
+    uniform vec3 uMidTint;
+    uniform vec3 uHighTint;
     varying vec2 vUv;
 
     float hash12(vec2 p) {
@@ -42,29 +56,63 @@ const LensGradeShader = {
       return fract((p3.x + p3.y) * p3.z);
     }
 
+    float lumaOf(vec3 c) {
+      return dot(c, vec3(0.2126, 0.7152, 0.0722));
+    }
+
     void main() {
       vec2 centered = vUv - 0.5;
       float r2 = dot(centered, centered);
 
-      // Edge-only micro chromatic dispersion (sharp in center)
-      vec2 ca = centered * uChroma * (r2 * 4.0);
+      // Edge-only micro chromatic dispersion (razor sharp in center)
+      vec2 ca = centered * uChroma * (r2 * 4.2);
       float colR = texture2D(tDiffuse, vUv + ca).r;
       vec4 base = texture2D(tDiffuse, vUv);
       float colB = texture2D(tDiffuse, vUv - ca).b;
       vec3 color = vec3(colR, base.g, colB);
 
-      // Subtle twilight warm-key / cool-shadow split toning (in linear space)
-      float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-      vec3 shadowTint = vec3(0.95, 0.96, 1.05);
-      vec3 highTint = vec3(1.0 + uWarmth, 1.0, 1.0 - uWarmth * 0.65);
-      color *= mix(shadowTint, highTint, smoothstep(0.08, 0.75, luma));
+      // Delicate 35mm film halation: soft red-amber glow blooming off hot specular/lamp highlights
+      vec2 texel = 3.2 / uResolution;
+      vec3 halo = vec3(0.0);
+      halo += texture2D(tDiffuse, vUv + vec2( texel.x,  0.0)).rgb;
+      halo += texture2D(tDiffuse, vUv + vec2(-texel.x,  0.0)).rgb;
+      halo += texture2D(tDiffuse, vUv + vec2( 0.0,  texel.y)).rgb;
+      halo += texture2D(tDiffuse, vUv + vec2( 0.0, -texel.y)).rgb;
+      halo *= 0.25;
+      float haloMask = smoothstep(1.22, 2.8, lumaOf(halo));
+      color += vec3(1.0, 0.42, 0.16) * halo * haloMask * uHalation;
 
-      // Gentle optical vignette
-      float vig = 1.0 - smoothstep(0.32, 0.96, length(centered) * 1.35) * uVignette;
+      // Subtle lifted film black toe (prevents clipped digital blacks while keeping rich contrast)
+      color = max(color, vec3(0.0));
+      color = color * 0.992 + vec3(0.0022, 0.0026, 0.0052);
+
+      // Linear mid-grey pivoted contrast (0.18 middle grey like cinema DI grading)
+      const float pivot = 0.18;
+      color = pivot * pow(max(color / pivot, vec3(0.0001)), vec3(uContrast));
+
+      // Three-way Lift / Gamma / Gain split toning
+      float luma = lumaOf(color);
+      float shadowW = 1.0 - smoothstep(0.02, 0.34, luma);
+      float highW = smoothstep(0.28, 1.15, luma);
+      float midW = clamp(1.0 - shadowW - highW, 0.0, 1.0);
+      vec3 gradeTint = uShadowTint * shadowW + uMidTint * midW + uHighTint * highW;
+      color *= gradeTint;
+
+      // Film-negative style saturation: cleaner neutral shadows, richer midtones & warm glows
+      float gLuma = lumaOf(color);
+      float satFactor = mix(0.88, uSaturation, smoothstep(0.03, 0.28, gLuma));
+      // Softly protect ultra-bright highlights from clipping into harsh neon
+      satFactor = mix(satFactor, 0.96, smoothstep(1.3, 2.8, gLuma));
+      color = mix(vec3(gLuma), color, satFactor);
+
+      // Soft anamorphic elliptical vignette (slightly wider horizontally like a cinema lens)
+      vec2 vigUv = centered * vec2(1.16, 1.38);
+      float vig = 1.0 - smoothstep(0.30, 1.02, length(vigUv)) * uVignette;
       color *= vig;
 
-      // Delicate animated film grain to prevent 8-bit sky/wall banding
-      float n = (hash12(vUv * uResolution + fract(uTime * 17.3) * 100.0) - 0.5) * uGrain;
+      // Organic animated 35mm film grain (stronger in mids/shadows, fades in bright highlights)
+      float grainMask = 1.0 - smoothstep(0.55, 1.8, gLuma) * 0.65;
+      float n = (hash12(vUv * uResolution + fract(uTime * 23.9) * 127.1) - 0.5) * uGrain * grainMask;
       color = max(color + n, vec3(0.0));
 
       gl_FragColor = vec4(color, 1.0);
@@ -107,12 +155,12 @@ export function createOpticsPipeline(renderer, scene, camera, width, height) {
   const renderPass = new RenderPass(scene, camera);
   composer.addPass(renderPass);
 
-  // Selective bloom on emissive highlights only (threshold > 1.2 linear HDR so paper/notes never bloom)
+  // Single half-res BloomPass keeps selective HDR neon glow cinematic without washing out
   const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(width, height),
-    0.28, // strength
-    0.52, // radius
-    1.24  // threshold
+    new THREE.Vector2(Math.max(1, Math.floor(width * 0.5)), Math.max(1, Math.floor(height * 0.5))),
+    0.26, // strength
+    0.50, // radius
+    1.28  // threshold
   );
   composer.addPass(bloomPass);
 
@@ -120,7 +168,9 @@ export function createOpticsPipeline(renderer, scene, camera, width, height) {
   lensPass.uniforms.uResolution.value.set(rtW, rtH);
   composer.addPass(lensPass);
 
-  // Single ACES Filmic tone mapping + linear-to-sRGB output conversion
+  // Single ACES Filmic tone mapping + linear-to-sRGB output conversion (zero double tone mapping)
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.28;
   const outputPass = new OutputPass();
   composer.addPass(outputPass);
 
@@ -133,7 +183,7 @@ export function createOpticsPipeline(renderer, scene, camera, width, height) {
       const nextDpr = renderer.getPixelRatio();
       composer.setPixelRatio(nextDpr);
       composer.setSize(w, h);
-      bloomPass.resolution.set(w, h);
+      bloomPass.resolution.set(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
       lensPass.uniforms.uResolution.value.set(Math.floor(w * nextDpr), Math.floor(h * nextDpr));
     },
     render(elapsedSeconds) {

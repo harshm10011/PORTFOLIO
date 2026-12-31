@@ -617,18 +617,39 @@ export default function App() {
                 <span>Bookshelf Spines ({doc.bookshelf.length})</span>
                 <button
                   className="btn primary sm"
-                  onClick={() => patch((d) => { d.bookshelf.push({ id: uid("bk"), label: "NEW", color: "#60a5fa" }); })}
+                  onClick={() => patch((d) => {
+                    d.bookshelf.push({
+                      id: uid("bk"),
+                      label: "NEW",
+                      color: "#60a5fa",
+                      title: "New Book Title",
+                      author: "Author Name",
+                      note: "Add your key takeaway or favorite note from this book.",
+                      url: "",
+                    });
+                  })}
                 >
                   <Plus size={14} /> Add Book
                 </button>
               </h3>
               <div className="item-list">
                 {doc.bookshelf.map((bk, i) => (
-                  <div key={bk.id} className="item-card" style={{ display: "grid", gridTemplateColumns: "1fr 120px auto", gap: 12, alignItems: "end" }}>
-                    <Field label="Spine Label" value={bk.label} onChange={(v) => patch((d) => { d.bookshelf[i].label = v; })} />
-                    <Field label="Color" type="color" value={bk.color} onChange={(v) => patch((d) => { d.bookshelf[i].color = v; })} />
-                    <button className="btn danger sm" onClick={() => patch((d) => { d.bookshelf.splice(i, 1); })}><Trash2 size={13} /></button>
-                  </div>
+                  <ItemCard
+                    key={bk.id}
+                    title={`${bk.label} — ${bk.title || "Untitled"}`}
+                    onUp={() => patch((d) => { d.bookshelf = moveItem(d.bookshelf, i, -1); })}
+                    onDown={() => patch((d) => { d.bookshelf = moveItem(d.bookshelf, i, 1); })}
+                    onDelete={() => patch((d) => { d.bookshelf.splice(i, 1); })}
+                  >
+                    <div className="form-grid">
+                      <Field label="Spine Label" value={bk.label} onChange={(v) => patch((d) => { d.bookshelf[i].label = v; })} />
+                      <Field label="Color" type="color" value={bk.color} onChange={(v) => patch((d) => { d.bookshelf[i].color = v; })} />
+                      <Field label="Full Title" value={bk.title} onChange={(v) => patch((d) => { d.bookshelf[i].title = v; })} />
+                      <Field label="Author" value={bk.author} onChange={(v) => patch((d) => { d.bookshelf[i].author = v; })} />
+                      <Field full area label="Note / Takeaway" value={bk.note} onChange={(v) => patch((d) => { d.bookshelf[i].note = v; })} />
+                      <Field full label="External Link (optional)" value={bk.url} onChange={(v) => patch((d) => { d.bookshelf[i].url = v; })} />
+                    </div>
+                  </ItemCard>
                 ))}
               </div>
             </div>

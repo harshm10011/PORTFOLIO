@@ -81,9 +81,10 @@ pub fn place_room_shell(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioPara
     s.instance(g.unit_box, scaled_at(-0.25, 0.59, -2.65, 2.64, 1.18, 0.20), wm.clone())
     s.instance(g.unit_box, scaled_at(-0.25, 3.38, -2.65, 2.64, 0.66, 0.20), wm.clone())
 
-    // Left & right walls
+    // Left & right walls + enclosed ceiling slab so skyline never peeks above room walls
     s.instance(g.unit_box, scaled_at(-3.82, 1.85, 0.20, 0.20, 3.70, 6.0), wm.clone())
-    s.instance(g.unit_box, scaled_at(3.76, 1.85, 0.20, 0.20, 3.70, 6.0), wm)
+    s.instance(g.unit_box, scaled_at(3.76, 1.85, 0.20, 0.20, 3.70, 6.0), wm.clone())
+    s.instance(g.unit_box, scaled_at(0.0, 3.68, 0.45, 8.2, 0.16, 6.8), wm)
 
     // Lower cobalt wainscoting panels & chair rail
     s.instance(g.unit_box, scaled_at(-2.65, 0.52, -2.53, 2.25, 1.04, 0.05), wsm.clone())
