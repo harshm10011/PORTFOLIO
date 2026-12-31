@@ -1,0 +1,123 @@
+/// Procedural instanced environment across 3 depth layers + rain needles + fairy bulbs + mist.
+namespace bloodshot.night_studio
+
+pub fn place_environment(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioParams, t_s: f32) {
+    let tower_m = city_tower_mat(p.level, p.ao_only)
+    let em_warm = bloodshot.Material3D {
+        albedo: v(0.95, 0.72, 0.42), roughness: 0.4
+        emission: if p.ao_only { v(0.0, 0.0, 0.0) } else if p.level >= 6 { v(2.4, 1.65, 0.78) } else { v(0.85, 0.62, 0.30) }
+    }
+    let em_cool = bloodshot.Material3D {
+        albedo: v(0.55, 0.78, 0.98), roughness: 0.4
+        emission: if p.ao_only { v(0.0, 0.0, 0.0) } else if p.level >= 6 { v(1.4, 2.0, 2.8) } else { v(0.5, 0.7, 1.0) }
+    }
+
+    // 3 depth layers of modular skyline towers (near detailed, mid simpler, far silhouette haze)
+    let layers = if p.level >= 1 { 3i64 } else { 1i64 }
+    for layer in 0..layers {
+        let count = if layer == 0 { 7i64 } else if layer == 1 { 9i64 } else { 11i64 }
+        let base_z = if layer == 0 { -6.8 } else if layer == 1 { -10.5 } else { -15.5 }
+        let span = if layer == 0 { 11.0 } else if layer == 1 { 17.0 } else { 26.0 }
+        for i in 0..count {
+            let u = i.to_f32() / (count - 1).to_f32() - 0.5
+            let seed = (layer.to_u64() * 97u64) + i.to_u64() * 31u64 + 7u64
+            let bw = 0.85 + hash01(seed) * 0.95 + layer.to_f32() * 0.35
+            let bh = 2.4 + hash01(seed + 1u64) * 4.4 + layer.to_f32() * 0.8
+            let bx = u * span + (hash01(seed + 2u64) - 0.5) * 0.6
+            let bz = base_z - hash01(seed + 3u64) * 1.4
+            s.instance(g.unit_box, scaled_at(bx, bh * 0.5 - 0.6, bz, bw, bh, 1.1), tower_m.clone())
+            // Rooftop parapet ledge for LEVEL 1+
+            if p.level >= 1 && layer < 2 {
+                s.instance(g.unit_box, scaled_at(bx, bh - 0.56, bz, bw + 0.08, 0.12, 1.18), tower_m.clone())
+            }
+            // Recessed sparse windows (~12% lit, ~88% dark!)
+            let rows = if layer == 0 { 6i64 } else { 4i64 }
+            for r in 0..rows {
+                for c in 0..2 {
+                    let ws = seed * 13u64 + r.to_u64() * 7u64 + c.to_u64()
+                    let roll = hash01(ws)
+                    if roll > 0.865 { // ~13.5% lit
+                        let wx = bx + (if c == 0 { -0.22 } else { 0.22 }) * bw
+                        let wy = 1.0 + r.to_f32() * 0.58
+                        if wy < bh - 0.85 {
+                            let wm = if roll > 0.95 { em_cool.clone() } else { em_warm.clone() }
+                            s.instance(g.unit_box, scaled_at(wx, wy, bz + 0.57, 0.14, 0.20, 0.04), wm)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Corkboard & 4 pastel sticky notes on right back wall
+    s.instance(g.unit_box, scaled_at(2.15, 2.02, -2.51, 1.64, 1.16, 0.06), desk_mat(p.level, p.ao_only))
+    s.instance(g.unit_box, scaled_at(2.15, 2.02, -2.49, 1.50, 1.02, 0.03),
+        bloodshot.Material3D { albedo: if p.ao_only { v(0.82, 0.82, 0.82) } else { v(0.22, 0.065, 0.095) }, roughness: 0.92 })
+    let n_cols = [v(0.92, 0.52, 0.22), v(0.38, 0.68, 0.46), v(0.88, 0.36, 0.40), v(0.58, 0.44, 0.88)]
+    let n_pos = [v(1.78, 2.24, -2.46), v(2.52, 2.26, -2.46), v(1.80, 1.78, -2.46), v(2.54, 1.80, -2.46)]
+    for ni in 0..4 {
+        let nm = if p.ao_only { v(0.82, 0.82, 0.82) } else { n_cols[ni] }
+        let tilt = if ni % 2 == 0 { 0.06 } else { -0.05 }
+        s.instance(g.unit_box, scaled_at(n_pos[ni].x, n_pos[ni].y, n_pos[ni].z, 0.46, 0.36, 0.015).rotated_about(v(0.0, 0.0, 1.0), tilt),
+            bloodshot.Material3D { albedo: nm, roughness: 0.86 })
+    }
+
+    // Experience cream poster on left back wall
+    s.instance(g.unit_box, scaled_at(-2.38, 2.02, -2.51, 0.96, 1.24, 0.025),
+        bloodshot.Material3D { albedo: if p.ao_only { v(0.82, 0.82, 0.82) } else { v(0.76, 0.72, 0.62) }, roughness: 0.88 })
+
+    // Bookshelf colorful book spines (plus glowing peach ABOUT ME book)
+    if p.level >= 1 {
+        let b_cols = [v(0.92, 0.50, 0.22), v(0.36, 0.68, 0.48), v(0.86, 0.34, 0.42), v(0.54, 0.42, 0.86), v(0.24, 0.48, 0.82)]
+        for row in 0..4 {
+            let sy = 0.20 + row.to_f32() * 0.52
+            for bi in 0..9 {
+                let bz = -1.24 + bi.to_f32() * 0.165
+                let is_about = row == 2 && bi == 4
+                let bc = if p.ao_only { v(0.82, 0.82, 0.82) } else if is_about { v(0.95, 0.54, 0.40) } else { b_cols[(row * 3 + bi) % 5] }
+                let em = if !p.ao_only && p.level >= 6 && is_about { v(1.8, 0.85, 0.48) } else { v(0.0, 0.0, 0.0) }
+                let bh = 0.30 + hash01((row * 17 + bi).to_u64()) * 0.11
+                let bx = if is_about { -3.02 } else { -3.14 }
+                s.instance(g.unit_box, scaled_at(bx, sy + bh * 0.5, bz, 0.34, bh, 0.11),
+                    bloodshot.Material3D { albedo: bc, roughness: 0.65, emission: em })
+            }
+        }
+    }
+
+    // Fairy string light bulbs across arched window top
+    let bulb_em = if p.ao_only { v(0.0, 0.0, 0.0) } else if p.level >= 6 { v(9.5, 6.2, 2.4) } else { v(2.4, 1.7, 0.8) }
+    for i in 0..9 {
+        let u = i.to_f32() / 8.0
+        let lx = -1.36 + u * 2.22
+        let sag = std.f32.sin(u * 3.1415926) * 0.22
+        let ly = 2.90 - sag
+        s.instance(g.bulb_sphere, at(lx, ly, -2.50),
+            bloodshot.Material3D { albedo: v(1.0, 0.82, 0.52), roughness: 0.2, emission: bulb_em })
+    }
+
+    // LEVEL 7: Restrained volumetric mist pocket drifting gently past the window & skyline
+    if p.level >= 7 && !p.ao_only {
+        s.mist(g.panel, scaled_at(-0.25, 1.95, -5.2, 5.5, 2.4, 2.8), bloodshot.Mist3D {
+            extinction: v(0.065, 0.072, 0.095)
+            source: v(0.04, 0.065, 0.16)
+            roll: t_s * 0.35
+            folds: 2.0
+            seed: 42u64
+        })
+    }
+
+    // LEVEL 8: Thin slanted GPU-instanced rain needles outside the window
+    if p.level >= 8 && !p.ao_only {
+        let rm = rain_mat()
+        for i in 0..42 {
+            let fi = i.to_u64()
+            let rx = -1.6 + hash01(fi * 19u64 + 3u64) * 3.2
+            let rz = -3.05 - hash01(fi * 23u64 + 5u64) * 2.4
+            let speed = 5.4 + hash01(fi * 29u64) * 2.4
+            let raw_y = 3.6 - (t_s * speed + hash01(fi * 37u64) * 4.2)
+            let wrapped_y = 1.0 + (raw_y - std.f32.floor((raw_y - 1.0) / 2.8) * 2.8 - 1.0)
+            let xf = scaled_at(rx, wrapped_y, rz, 0.008, 0.28, 0.008).rotated_about(v(0.0, 0.0, 1.0), 0.16)
+            s.instance(g.unit_box, xf, rm.clone())
+        }
+    }
+}

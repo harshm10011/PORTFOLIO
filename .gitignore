@@ -1,0 +1,9 @@
+node_modules
+dist
+apps/api/.env
+apps/api/data/uploads/*
+!apps/api/data/uploads/.gitkeep
+blood/
+*.blend1
+*.log
+.DS_Store

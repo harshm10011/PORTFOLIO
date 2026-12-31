@@ -1,0 +1,15 @@
+/// Smooth dolly/pan hero camera with damped motion feel and subtle micro-shake at LEVEL 8+.
+namespace bloodshot.night_studio
+
+pub fn studio_camera(t_s: f32, dur_s: f32, level: i64) -> bloodshot.Camera3D {
+    let raw = if dur_s > 0.001 { ui.clamp01(t_s / dur_s) } else { 0.0 }
+    let u = smoothstep01(raw)
+    // Gentle wide establishing shot drifting subtly closer to the curved monitor & neon Saturn
+    let sway_x = if level >= 8 { std.f32.sin(t_s * 1.9) * 0.018 } else { 0.0 }
+    let sway_y = if level >= 8 { std.f32.cos(t_s * 2.4) * 0.012 } else { 0.0 }
+    let eye = v(0.76 - 0.38 * u + sway_x, 2.08 - 0.18 * u + sway_y, 3.85 - 0.72 * u)
+    let aim = v(-0.24 + 0.08 * u, 1.48 - 0.06 * u, -1.55)
+    let dist = aim.sub(eye).length()
+    let fstop = if level >= 9 { 3.2 } else { 5.6 }
+    bloodshot.Camera3D.photograph(eye, aim, dist, 0.14, 0.42, fstop)
+}

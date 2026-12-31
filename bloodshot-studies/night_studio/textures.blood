@@ -1,0 +1,163 @@
+/// Height-coupled PBR material definitions (real-world dark albedos, binary metalness).
+namespace bloodshot.night_studio
+
+priv fn flat_mat(albedo: bloodshot.V3, rough: f32, metal: f32) -> bloodshot.Material3D {
+    bloodshot.Material3D { albedo, roughness: rough, metallic: metal }
+}
+
+pub fn wall_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    if level < 2 { return flat_mat(v(0.08, 0.07, 0.22), 0.85, 0.0) }
+    bloodshot.Material3D {
+        albedo: v(0.055, 0.048, 0.145)
+        roughness: 0.88
+        metallic: 0.0
+        grain: .Pigment
+        texture_strength: 0.28
+        texture_scale: 4.5
+        wear: 0.08
+    }
+}
+
+pub fn wainscot_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    if level < 2 { return flat_mat(v(0.07, 0.12, 0.34), 0.72, 0.0) }
+    bloodshot.Material3D {
+        albedo: v(0.042, 0.082, 0.24)
+        roughness: 0.62
+        metallic: 0.0
+        clearcoat: 0.18
+        coat_roughness: 0.32
+        grain: .Pigment
+        texture_strength: 0.18
+        texture_scale: 5.0
+    }
+}
+
+pub fn floor_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    if level < 2 { return flat_mat(v(0.11, 0.06, 0.04), 0.62, 0.0) }
+    bloodshot.Material3D {
+        albedo: v(0.068, 0.036, 0.024)
+        roughness: if level >= 5 { 0.34 } else { 0.56 }
+        metallic: 0.0
+        grain: .Bark
+        texture_strength: 0.42
+        texture_scale: 6.0
+        clearcoat: if level >= 5 { 0.38 } else { 0.12 }
+        coat_roughness: 0.22
+        wetness: if level >= 5 { 0.18 } else { 0.0 }
+    }
+}
+
+pub fn desk_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    if level < 2 { return flat_mat(v(0.18, 0.09, 0.055), 0.52, 0.0) }
+    bloodshot.Material3D {
+        albedo: v(0.115, 0.058, 0.036)
+        roughness: if level >= 5 { 0.28 } else { 0.42 }
+        metallic: 0.0
+        grain: .Bark
+        texture_strength: 0.35
+        texture_scale: 7.5
+        clearcoat: if level >= 5 { 0.68 } else { 0.32 }
+        coat_roughness: if level >= 5 { 0.09 } else { 0.18 }
+        coat_ior: 1.52
+    }
+}
+
+pub fn sill_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    if level < 5 { return flat_mat(v(0.045, 0.052, 0.12), 0.68, 0.0) }
+    // Wet window sill collecting rain droplets & Fresnel reflections (roughness ~0.06 puddle sheen)
+    bloodshot.Material3D {
+        albedo: v(0.025, 0.032, 0.075)
+        roughness: 0.08
+        metallic: 0.0
+        clearcoat: 0.92
+        coat_roughness: 0.05
+        coat_ior: 1.333
+        wetness: 0.72
+    }
+}
+
+pub fn parapet_wet_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    if level < 5 { return flat_mat(v(0.065, 0.065, 0.085), 0.85, 0.0) }
+    // Realistic wet asphalt/concrete rooftop terrace (~0.055 linear dark albedo, puddles mirror sky)
+    bloodshot.Material3D {
+        albedo: v(0.048, 0.052, 0.068)
+        roughness: 0.12
+        metallic: 0.0
+        clearcoat: 0.88
+        coat_roughness: 0.06
+        coat_ior: 1.333
+        wetness: 0.84
+        weathering: 0.35
+    }
+}
+
+pub fn brass_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    bloodshot.Material3D {
+        albedo: v(0.82, 0.58, 0.24)
+        roughness: if level >= 2 { 0.22 } else { 0.35 }
+        metallic: 1.0
+        grain: .Tarnish
+        texture_strength: if level >= 2 { 0.22 } else { 0.0 }
+        texture_scale: 8.0
+    }
+}
+
+pub fn dark_metal_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    bloodshot.Material3D {
+        albedo: v(0.07, 0.075, 0.10)
+        roughness: if level >= 2 { 0.34 } else { 0.45 }
+        metallic: 1.0
+    }
+}
+
+pub fn peach_chassis_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    bloodshot.Material3D {
+        albedo: v(0.76, 0.40, 0.30)
+        roughness: if level >= 2 { 0.32 } else { 0.48 }
+        metallic: 0.0
+        clearcoat: if level >= 2 { 0.42 } else { 0.0 }
+        coat_roughness: 0.16
+        grain: .Enamel
+        texture_strength: if level >= 2 { 0.14 } else { 0.0 }
+    }
+}
+
+pub fn rug_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    bloodshot.Material3D {
+        albedo: v(0.09, 0.068, 0.22)
+        roughness: 0.94
+        metallic: 0.0
+        grain: if level >= 2 { .WeavePlain } else { .Standard }
+        texture_strength: if level >= 2 { 0.55 } else { 0.0 }
+        texture_scale: 18.0
+    }
+}
+
+pub fn city_tower_mat(level: i64, ao_only: bool) -> bloodshot.Material3D {
+    if ao_only { return flat_mat(v(0.82, 0.82, 0.82), 0.95, 0.0) }
+    bloodshot.Material3D {
+        albedo: if level >= 2 { v(0.028, 0.032, 0.062) } else { v(0.04, 0.045, 0.085) }
+        roughness: if level >= 5 { 0.36 } else { 0.78 }
+        metallic: 0.0
+        weathering: if level >= 2 { 0.28 } else { 0.0 }
+    }
+}
+
+pub fn rain_mat() -> bloodshot.Material3D {
+    bloodshot.Material3D {
+        albedo: v(0.68, 0.80, 1.0)
+        roughness: 0.12
+        metallic: 0.0
+        emission: v(0.45, 0.62, 1.25)
+    }
+}

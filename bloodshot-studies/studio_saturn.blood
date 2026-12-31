@@ -1,0 +1,118 @@
+/// Studio Saturn. Iridescent pastel orbital backdrop for the Monitor OS wallpaper.
+namespace bloodshot.studio_saturn
+
+priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+priv fn sphere_lathe(radius: f32, steps: u64) -> bloodshot.Mesh3D {
+    let pts = Vec<bloodshot.Profile3D>.new()
+    for i in 0..=steps {
+        let t = i.to_f32() / steps.to_f32()
+        let ang = -1.5707963 + t * 3.1415926
+        let r = radius * std.f32.cos(ang)
+        let y = radius * std.f32.sin(ang)
+        let rr = if r < 0.001 { 0.0 } else { r }
+        pts.push(bloodshot.profile3d(rr, y))
+    }
+    bloodshot.Mesh3D.lathe(pts, 96)
+}
+
+@derive(Copy)
+pub struct Rig {
+    priv planet: bloodshot.MeshId
+    priv ring_inner: bloodshot.MeshId
+    priv ring_outer: bloodshot.MeshId
+    priv moon: bloodshot.MeshId
+    priv sweep: bloodshot.MeshId
+    priv card: bloodshot.MeshId
+}
+
+priv fn expose(r: Rig, mut s: bloodshot.Scene3D, open: bloodshot.Camera3D, close: bloodshot.Camera3D) {
+    s.begin_shutter(open, close, bloodshot.Trace3D {
+        spp: 48u32, bounces: 5u32, sample_key: .Some(77u64)
+        denoise_passes: 3u32, coverage_filter: 0.65
+        environment: v(0.24, 0.25, 0.44), exposure: 1.25
+    })
+    let center = v(0.0, 0.12, 0.0)
+    // Iridescent peach-lavender central orb
+    s.instance(r.planet, bloodshot.Transform3D.at(center), bloodshot.Material3D {
+        albedo: v(0.94, 0.64, 0.68), roughness: 0.16, base_ior: 1.48
+        clearcoat: 0.85, coat_roughness: 0.05, coat_ior: 1.52
+    })
+    // Tilted luminous cyan-pearl inner ring
+    let ring_xf = bloodshot.Transform3D.align_y(center, v(-0.34, 0.88, 0.32))
+    s.instance(r.ring_inner, ring_xf, bloodshot.Material3D {
+        albedo: v(0.46, 0.84, 0.98), metallic: 0.68, roughness: 0.14
+        clearcoat: 0.72, coat_roughness: 0.05
+    })
+    // Subtle outer rose-gold halo ring
+    s.instance(r.ring_outer, ring_xf, bloodshot.Material3D {
+        albedo: v(0.96, 0.76, 0.60), metallic: 0.86, roughness: 0.19
+    })
+    // Orbiting lavender-pearl moon
+    s.instance(r.moon, bloodshot.Transform3D.at(v(1.78, 0.92, -0.50)), bloodshot.Material3D {
+        albedo: v(0.74, 0.68, 0.98), roughness: 0.20, clearcoat: 0.60, coat_roughness: 0.08
+    })
+    // Soft pastel lavender-blue studio cyclorama sweep
+    s.instance(r.sweep, bloodshot.Transform3D.at(v(0.0, -1.8, -1.0)), bloodshot.Material3D {
+        albedo: v(0.44, 0.50, 0.80), roughness: 0.78
+    })
+    let up = v(0.0, 1.0, 0.0)
+    s.area_light(r.card, v(-3.8, 3.2, 3.6), center, up, 3.6, 3.2, v(215.0, 162.0, 146.0))
+    s.area_light(r.card, v(3.6, 2.4, -0.8), center, up, 2.8, 3.0, v(112.0, 172.0, 238.0))
+    s.area_light(r.card, v(0.5, -0.8, 4.4), center, up, 4.0, 2.0, v(118.0, 108.0, 182.0))
+}
+
+impl bloodshot.Painter for Rig {
+    fn draw(r: Rig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v_view: ui.View<bloodshot.PreviewMsg>) {
+        v_view.stack("studio saturn", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let _t = bloodshot.secs(sample.t_ns)
+            let eye = v(-0.55, 0.52, 6.1)
+            let aim = v(0.0, 0.12, 0.0)
+            let open = bloodshot.Camera3D.photograph(eye, aim, 6.1, 0.14, 0.42, 4.0)
+            expose(r, mut stage.scene3d, open, open)
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: 1.02, bloom_threshold: 1.25, bloom_intensity: 0.085
+                bloom_radius_px: 26.0, vignette: 0.10
+            })
+        }
+    }
+}
+
+priv fn make_scene() -> bloodshot.Scene<Rig> fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let rig = Rig {
+        planet: g.add(sphere_lathe(0.95, 40))
+        ring_inner: g.add(bloodshot.Mesh3D.ring(1.28, 1.62, 0.024, 0.010, 128))
+        ring_outer: g.add(bloodshot.Mesh3D.ring(1.74, 1.88, 0.018, 0.008, 128))
+        moon: g.add(sphere_lathe(0.24, 24))
+        sweep: g.add(bloodshot.Mesh3D.cyclorama(28.0, 12.0, -7.5, 4.5, 14.0))
+        card: g.add(bloodshot.Mesh3D.panel())
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Hero")
+    seq.seek(bloodshot.ms(1000))
+    bloodshot.Scene<Rig> {
+        title: "Studio Saturn", duration_ns: bloodshot.ms(1000), rig: move rig, geometry: move g
+        spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: []
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let params = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        params.apply_cli_overrides()?
+        let .Some(opts) = params.finish()? else { return 0u8 }
+        bloodshot.run_scene_cli(make_scene()?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("Studio Saturn: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

@@ -1,0 +1,118 @@
+/// Architectural room shell, arched window, desk, open bookshelf, and skyline tower builders.
+namespace bloodshot.night_studio
+
+pub fn curved_screen_mesh(width: f32, height: f32, thickness: f32, arc: f32, segs: u64) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let radius = width / arc
+    let cz = -radius
+    for i in 0..segs {
+        let t0 = (i.to_f32() / segs.to_f32()) - 0.5
+        let t1 = ((i + 1u64).to_f32() / segs.to_f32()) - 0.5
+        let a0 = t0 * arc
+        let a1 = t1 * arc
+        let rf = radius - thickness * 0.5
+        let rb = radius + thickness * 0.5
+        let x0f = std.f32.sin(a0) * rf
+        let z0f = cz + std.f32.cos(a0) * rf
+        let x1f = std.f32.sin(a1) * rf
+        let z1f = cz + std.f32.cos(a1) * rf
+        let x0b = std.f32.sin(a0) * rb
+        let z0b = cz + std.f32.cos(a0) * rb
+        let x1b = std.f32.sin(a1) * rb
+        let z1b = cz + std.f32.cos(a1) * rb
+        let y0 = -height * 0.5
+        let y1 = height * 0.5
+        let u0 = i.to_f32() / segs.to_f32()
+        let u1 = (i + 1u64).to_f32() / segs.to_f32()
+        let nf = v(-std.f32.sin((a0 + a1) * 0.5), 0.0, -std.f32.cos((a0 + a1) * 0.5)).unit()
+        // Front concave face facing +Z (viewer)
+        let nb = v(-nf.x, 0.0, -nf.z)
+        m.push_quad_uv([v(x0f, y0, z0f), v(x1f, y0, z1f), v(x1f, y1, z1f), v(x0f, y1, z0f)],
+            [bloodshot.UV3D { u: u0, v: 0.0 }, bloodshot.UV3D { u: u1, v: 0.0 },
+             bloodshot.UV3D { u: u1, v: 1.0 }, bloodshot.UV3D { u: u0, v: 1.0 }], nb)
+        // Back face
+        m.push_quad_uv([v(x1b, y0, z1b), v(x0b, y0, z0b), v(x0b, y1, z0b), v(x1b, y1, z1b)],
+            [bloodshot.UV3D { u: u1, v: 0.0 }, bloodshot.UV3D { u: u0, v: 0.0 },
+             bloodshot.UV3D { u: u0, v: 1.0 }, bloodshot.UV3D { u: u1, v: 1.0 }], nf)
+        // Top & bottom rim
+        m.push_quad([v(x0f, y1, z0f), v(x1f, y1, z1f), v(x1b, y1, z1b), v(x0b, y1, z0b)],
+            bloodshot.UV3D { u: 0.0, v: 0.0 }, bloodshot.UV3D { u: 1.0, v: 1.0 })
+        m.push_quad([v(x0b, y0, z0b), v(x1b, y0, z1b), v(x1f, y0, z1f), v(x0f, y0, z0f)],
+            bloodshot.UV3D { u: 0.0, v: 0.0 }, bloodshot.UV3D { u: 1.0, v: 1.0 })
+    }
+    m
+}
+
+pub fn sphere_lathe(radius: f32, steps: u64) -> bloodshot.Mesh3D {
+    let pts = Vec<bloodshot.Profile3D>.new()
+    for i in 0..=steps {
+        let t = i.to_f32() / steps.to_f32()
+        let ang = -1.5707963 + t * 3.1415926
+        let r = radius * std.f32.cos(ang)
+        let y = radius * std.f32.sin(ang)
+        pts.push(bloodshot.profile3d(if r < 0.001 { 0.0 } else { r }, y))
+    }
+    bloodshot.Mesh3D.lathe(pts, 64)
+}
+
+pub fn beveled_slab(w: f32, h: f32, d: f32, r: f32) -> bloodshot.Mesh3D {
+    bloodshot.Mesh3D.slab_segs(v(w, h, d), r, 3u64)
+}
+
+/// Place the static room architecture (floor, back wall with window cutout, side walls, wainscoting, window frame).
+pub fn place_room_shell(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioParams) {
+    let wm = wall_mat(p.level, p.ao_only)
+    let wsm = wainscot_mat(p.level, p.ao_only)
+    let fm = floor_mat(p.level, p.ao_only)
+    let sm = sill_mat(p.level, p.ao_only)
+    let dm = desk_mat(p.level, p.ao_only)
+    let pm = parapet_wet_mat(p.level, p.ao_only)
+
+    // Floor & celestial rug
+    s.instance(g.unit_box, scaled_at(0.0, -0.05, 0.2, 8.2, 0.10, 6.4), fm.clone())
+    s.instance(g.rug_disc, at(-0.15, 0.012, 0.35), rug_mat(p.level, p.ao_only))
+
+    // Exterior wet rooftop parapet terrace visible through the window
+    s.instance(g.unit_box, scaled_at(0.0, 0.92, -4.6, 18.0, 0.16, 4.2), pm)
+
+    // Back wall split cleanly around window opening (x in [-1.55, 1.05], y in [1.18, 3.05], z = -2.65)
+    s.instance(g.unit_box, scaled_at(-2.75, 1.85, -2.65, 2.40, 3.70, 0.20), wm.clone())
+    s.instance(g.unit_box, scaled_at(2.45, 1.85, -2.65, 2.80, 3.70, 0.20), wm.clone())
+    s.instance(g.unit_box, scaled_at(-0.25, 0.59, -2.65, 2.64, 1.18, 0.20), wm.clone())
+    s.instance(g.unit_box, scaled_at(-0.25, 3.38, -2.65, 2.64, 0.66, 0.20), wm.clone())
+
+    // Left & right walls
+    s.instance(g.unit_box, scaled_at(-3.82, 1.85, 0.20, 0.20, 3.70, 6.0), wm.clone())
+    s.instance(g.unit_box, scaled_at(3.76, 1.85, 0.20, 0.20, 3.70, 6.0), wm)
+
+    // Lower cobalt wainscoting panels & chair rail
+    s.instance(g.unit_box, scaled_at(-2.65, 0.52, -2.53, 2.25, 1.04, 0.05), wsm.clone())
+    s.instance(g.unit_box, scaled_at(-0.25, 0.52, -2.53, 2.55, 1.04, 0.05), wsm.clone())
+    s.instance(g.unit_box, scaled_at(2.40, 0.52, -2.53, 2.75, 1.04, 0.05), wsm)
+    s.instance(g.unit_box, scaled_at(0.0, 1.05, -2.50, 7.6, 0.06, 0.08), dark_metal_mat(p.level, p.ao_only))
+
+    // Window sill (wet reflective), jambs, mullions, and cornice trim
+    s.instance(g.sill_slab, at(-0.25, 1.18, -2.56), sm.clone())
+    s.instance(g.unit_box, scaled_at(-1.53, 2.12, -2.60, 0.12, 1.92, 0.22), sm.clone())
+    s.instance(g.unit_box, scaled_at(1.03, 2.12, -2.60, 0.12, 1.92, 0.22), sm.clone())
+    s.instance(g.unit_box, scaled_at(-0.25, 3.06, -2.60, 2.72, 0.12, 0.24), sm.clone())
+    s.instance(g.unit_box, scaled_at(-0.25, 2.12, -2.64, 0.045, 1.82, 0.06), sm.clone())
+    s.instance(g.unit_box, scaled_at(-0.25, 2.10, -2.64, 2.46, 0.045, 0.06), sm)
+
+    // Desk top, legs, and drawer unit
+    s.instance(g.desk_slab, at(0.05, 0.74, -1.72), dm.clone())
+    s.instance(g.unit_box, scaled_at(1.24, 0.50, -1.72, 0.58, 0.42, 0.94), dm.clone())
+    s.instance(g.leg_cyl, at(-1.38, 0.36, -1.28), dark_metal_mat(p.level, p.ao_only))
+    s.instance(g.leg_cyl, at(-1.38, 0.36, -2.14), dark_metal_mat(p.level, p.ao_only))
+    s.instance(g.leg_cyl, at(1.48, 0.36, -1.28), dark_metal_mat(p.level, p.ao_only))
+    s.instance(g.leg_cyl, at(1.48, 0.36, -2.14), dark_metal_mat(p.level, p.ao_only))
+
+    // Left-side open-bay walnut bookshelf carcass
+    s.instance(g.unit_box, scaled_at(-3.55, 1.24, -0.55, 0.06, 2.48, 1.72), dm.clone())
+    s.instance(g.unit_box, scaled_at(-3.30, 1.24, -1.38, 0.56, 2.48, 0.06), dm.clone())
+    s.instance(g.unit_box, scaled_at(-3.30, 1.24, 0.28, 0.56, 2.48, 0.06), dm.clone())
+    for row in 0..5 {
+        let sy = 0.16 + row.to_f32() * 0.52
+        s.instance(g.unit_box, scaled_at(-3.26, sy, -0.55, 0.58, 0.045, 1.62), dm.clone())
+    }
+}

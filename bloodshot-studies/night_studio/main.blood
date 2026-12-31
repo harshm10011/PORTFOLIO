@@ -1,0 +1,281 @@
+/// Night Studio — modular Bloodshot MetalRT film study controlled by --set level=0..9.
+namespace bloodshot.night_studio
+
+@derive(Copy)
+pub struct StudioMeshes {
+    pub unit_box: bloodshot.MeshId
+    pub panel: bloodshot.MeshId
+    pub rug_disc: bloodshot.MeshId
+    pub sill_slab: bloodshot.MeshId
+    pub desk_slab: bloodshot.MeshId
+    pub leg_cyl: bloodshot.MeshId
+    pub stand_slab: bloodshot.MeshId
+    pub monitor_shell: bloodshot.MeshId
+    pub monitor_bezel: bloodshot.MeshId
+    pub monitor_screen: bloodshot.MeshId
+    pub bulb_sphere: bloodshot.MeshId
+    pub lamp_base: bloodshot.MeshId
+    pub lamp_pole: bloodshot.MeshId
+    pub lamp_shade: bloodshot.MeshId
+    pub saturn_sphere: bloodshot.MeshId
+    pub saturn_ring: bloodshot.MeshId
+}
+
+@derive(Copy)
+pub struct NightStudioRig {
+    pub meshes: StudioMeshes
+    pub params: StudioParams
+    pub dur_s: f32
+    pub total_frames: u64
+}
+
+priv fn configure_lights(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioParams, t_s: f32) {
+    if p.ao_only {
+        // Pure hemisphere ambient sky for crisp black-and-white AO verification pass
+        return
+    }
+    let pulse = 1.0 + std.f32.sin(t_s * 2.2) * 0.08
+    if p.level < 3 {
+        // LEVEL 0..2: simple clean working lighting
+        s.area_light(g.panel, v(2.55, 2.35, -1.15), v(0.0, 1.1, -1.7), v(0.0, 1.0, 0.0), 2.4, 2.2, v(95.0, 72.0, 48.0))
+        s.area_light(g.panel, v(-0.25, 2.55, -2.1), v(0.0, 1.1, -1.7), v(0.0, 1.0, 0.0), 2.8, 2.2, v(58.0, 72.0, 118.0))
+        return
+    }
+    // LEVEL 3+: One coherent directional moonlight key light + opposite warm brass lamp practical
+    s.directional(g.panel, v(-0.22, -0.45, 0.86), 2.6, v(1.35, 1.72, 2.95))
+    s.point_light(g.panel, bloodshot.PointLight3D {
+        position: v(2.60, 2.18, -1.32)
+        intensity: v(14.5, 9.2, 4.2)
+        softening2: 0.22
+        radius: 0.18
+    })
+    if p.level >= 6 {
+        // Capped nearest real accent lights (pink/cyan Saturn + subtle monitor glow)
+        s.point_light(g.panel, bloodshot.PointLight3D {
+            position: v(2.15, 2.98, -2.18)
+            intensity: v(4.2 * pulse, 0.9 * pulse, 2.6 * pulse)
+            softening2: 0.28
+            radius: 0.14
+        })
+        s.point_light(g.panel, bloodshot.PointLight3D {
+            position: v(-0.35, 1.24, -1.48)
+            intensity: v(1.4, 1.8, 3.2)
+            softening2: 0.30
+            radius: 0.24
+        })
+    }
+    if p.level >= 7 {
+        // Subtle lamp beam cone aimed gently across desk
+        s.spot(g.panel, bloodshot.Spot3D {
+            center: v(2.75, 2.25, -1.38)
+            aim: v(1.25, 0.82, -1.55)
+            radiance: v(42.0, 26.0, 12.0)
+            width: 0.32, height: 0.32
+            inner_deg: 22.0, outer_deg: 48.0
+            scatter: 0.75
+        })
+    }
+}
+
+priv fn make_grade(p: StudioParams, frame: u64, total_frames: u64) -> bloodshot.gpu.CinemaGrade {
+    if p.ao_only || p.level < 6 {
+        return bloodshot.gpu.CinemaGrade.none()
+    }
+    if p.level < 9 {
+        // LEVEL 6..8: HDR pyramid bloom + layered halation on emissives
+        return bloodshot.gpu.CinemaGrade {
+            bloom_threshold: 1.25
+            bloom_radius_px: 26.0
+            bloom_intensity: 0.085
+            halation_intensity: 0.065
+            halation_threshold: 1.8
+            pyramid_bloom: true
+            layered_halation: true
+            star_intensity: 0.0
+            vignette: 0.12
+        }
+    }
+    // LEVEL 9: Full filmic AgX OCIO color grade exposed for the hero (cool shadows, warm highlights, grain, CA)
+    bloodshot.gpu.CinemaGrade {
+        agx_ocio: true
+        log_contrast: 1.06
+        toe_lift: 0.018
+        toe_warmth: -0.18
+        print_warmth: 0.14
+        subtractive_sat: 0.12
+        bloom_threshold: 1.25
+        bloom_radius_px: 28.0
+        bloom_intensity: 0.092
+        halation_intensity: 0.075
+        halation_threshold: 1.75
+        pyramid_bloom: true
+        layered_halation: true
+        star_intensity: 0.0
+        ca_px: 0.55
+        spectral_ca: true
+        vignette: 0.22
+        grain: 0.018
+        grain_seed: 2026u32
+    }.with_grain_frame(frame, total_frames)
+}
+
+impl bloodshot.Painter for NightStudioRig {
+    fn draw(r: NightStudioRig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut view: ui.View<bloodshot.PreviewMsg>) {
+        view.stack("night studio", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let t_s = bloodshot.secs(sample.t_ns)
+            let p = r.params
+            let open = studio_camera(t_s, r.dur_s, p.level)
+            let close = studio_camera(t_s + stage.shutter_s, r.dur_s, p.level)
+
+            let env_rgb = if p.ao_only { v(0.95, 0.95, 0.95) }
+                else if p.level >= 3 { v(0.025, 0.036, 0.092) }
+                else { v(0.06, 0.065, 0.14) }
+            let zenith_rgb = if p.ao_only { v(0.95, 0.95, 0.95) }
+                else if p.level >= 3 { v(0.045, 0.078, 0.22) }
+                else { v(0.08, 0.10, 0.22) }
+            let fog = if p.level >= 3 && !p.ao_only {
+                bloodshot.Fog {
+                    density: if p.level >= 7 { 0.038 } else { 0.022 }
+                    height_falloff: 0.22
+                    base_y: 1.0
+                    start_m: 3.2
+                    max_opacity: 0.72
+                    color: v(0.032, 0.048, 0.125)
+                    sky_distance_m: 28.0
+                }
+            } else {
+                bloodshot.Fog {}
+            }
+
+            let spp: u32 = if p.draft { 32u32 } else { 48u32 }
+            let bounces: u32 = if p.ao_only { 2u32 } else if p.level >= 3 { 5u32 } else { 3u32 }
+            stage.scene3d.begin_shutter(open, close, bloodshot.Trace3D {
+                spp, bounces
+                sample_key: .Some(101u64 + p.level.to_u64() * 7u64)
+                denoise_passes: 3u32
+                coverage_filter: 0.65
+                environment: env_rgb
+                zenith: zenith_rgb
+                dome_power: 1.4
+                exposure: if p.ao_only { 1.0 } else { 1.28 }
+                fog
+            })
+
+            if p.level >= 4 || p.ao_only {
+                stage.scene3d.contact_shadows(r.meshes.panel, 0.42, if p.ao_only { 0.95 } else { 0.68 })
+            }
+
+            place_room_shell(mut stage.scene3d, r.meshes, p)
+            place_environment(mut stage.scene3d, r.meshes, p, t_s)
+            place_hero_assets(mut stage.scene3d, r.meshes, p, t_s)
+            configure_lights(mut stage.scene3d, r.meshes, p, t_s)
+
+            stage.set_cinema_grade(make_grade(p, sample.frame, r.total_frames))
+        }
+    }
+}
+
+priv fn bind_params(mut fp: bloodshot.FilmParams) -> Result<StudioParams, bloodshot.Error> {
+    try {
+        let lvl = fp.integer(bloodshot.IntParam {
+            name: "level", domain: .Look, initial: 0, min: 0, max: 9
+            help: "Photorealism ladder level (0 baseline .. 9 filmic grade)"
+        })?
+        let pf = fp.integer(bloodshot.IntParam {
+            name: "photo_fix", domain: .Look, initial: 0, min: 0, max: 5
+            help: "Reference-photo landmark fix switch (0..5)"
+        })?
+        let dr = fp.boolean(bloodshot.BoolParam {
+            name: "draft", domain: .All, initial: true
+            help: "Use 1280x720@30 draft (true) or 1920x1080@60 final (false)"
+        })?
+        let ao = fp.boolean(bloodshot.BoolParam {
+            name: "ao_only", domain: .Look, initial: false
+            help: "Output pure black-and-white AO verification pass"
+        })?
+        .Ok(StudioParams { level: lvl, photo_fix: pf, draft: dr, ao_only: ao })
+    } catch {
+        e => .Err(e)
+    }
+}
+
+priv fn build_scene(p: StudioParams, wav: Option<str>) -> bloodshot.Scene<NightStudioRig> needs { std.sys.Fs } fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let meshes = StudioMeshes {
+        unit_box: g.add(beveled_slab(1.0, 1.0, 1.0, 0.015))
+        panel: g.add(bloodshot.Mesh3D.panel())
+        rug_disc: g.add(bloodshot.Mesh3D.cylinder(1.72, 0.022, 64u64, true))
+        sill_slab: g.add(beveled_slab(2.74, 0.08, 0.28, 0.015))
+        desk_slab: g.add(beveled_slab(3.25, 0.075, 1.16, 0.022))
+        leg_cyl: g.add(bloodshot.Mesh3D.cylinder(0.032, 0.72, 20u64, true))
+        stand_slab: g.add(beveled_slab(0.42, 0.024, 0.24, 0.008))
+        monitor_shell: g.add(curved_screen_mesh(1.34, 0.58, 0.055, 0.52, 32u64))
+        monitor_bezel: g.add(curved_screen_mesh(1.28, 0.53, 0.022, 0.50, 32u64))
+        monitor_screen: g.add(curved_screen_mesh(1.23, 0.49, 0.014, 0.48, 32u64))
+        bulb_sphere: g.add(sphere_lathe(0.032, 16u64))
+        lamp_base: g.add(bloodshot.Mesh3D.cylinder(0.28, 0.045, 32u64, true))
+        lamp_pole: g.add(bloodshot.Mesh3D.cylinder(0.026, 2.28, 20u64, true))
+        lamp_shade: g.add(bloodshot.Mesh3D.cylinder(0.34, 0.40, 36u64, false))
+        saturn_sphere: g.add(sphere_lathe(0.17, 24u64))
+        saturn_ring: g.add(bloodshot.Mesh3D.ring(0.25, 0.31, 0.024, 0.006, 64u64))
+    }
+    let dur_ns = bloodshot.ms(3000)
+    let spec = if p.draft {
+        bloodshot.CanvasSpec { fps: 30u32, ..bloodshot.CanvasSpec.hd1080p60() }
+            .with_size_px(bloodshot.EvenPx(1280u32), bloodshot.EvenPx(720u32))
+    } else {
+        bloodshot.CanvasSpec.hd1080p60()
+    }
+    let total_frames = if p.draft { 90u64 } else { 180u64 }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Establish")
+    seq.seek(bloodshot.ms(1500))
+    let _ = seq.beat("Hero")
+    seq.seek(dur_ns)
+
+    let clips: Vec<bloodshot.AudioClip> = match wav {
+        .Some(path) => {
+            render_soundtrack(path, dur_ns)?
+            [bloodshot.AudioClip.single(path)]
+        }
+        .None => []
+    }
+
+    bloodshot.Scene<NightStudioRig> {
+        title: "Night Studio"
+        duration_ns: dur_ns
+        spec
+        tl: seq.compile_timeline()?
+        rig: NightStudioRig { meshes, params: p, dur_s: 3.0, total_frames }
+        geometry: move g
+        audio: clips
+    }
+}
+
+pub fn run(args: Vec<str>) -> u8 needs {
+    std.sys.Fs, std.sys.Process, std.sys.Env, std.sys.Stdio, std.sys.Clock,
+    ui.WindowHost, bloodshot.Host, bloodshot.TextHost
+} {
+    let fp = try { bloodshot.FilmParams.parse(args)? } catch { u => return cli.report(u) }
+    try {
+        let p = bind_params(mut fp)?
+        fp.apply_cli_overrides()?
+        let .Some(opts) = fp.finish()? else { return 0u8 }
+        if !opts.uses_audio() {
+            return bloodshot.run_scene_cli(build_scene(p, .None)?, opts)
+        }
+        let tmp_dir = std.sys.temp_dir()
+        let (pid, nonce) = std.sys.Fs.temp_seed("night-studio")
+        let wav = std.path.join_in(std.path.host_flavor(), tmp_dir, "night-studio-${pid}-${nonce}.wav")
+        defer { std.sys.Fs.remove(wav) ?? () }
+        bloodshot.run_scene_cli(build_scene(p, .Some(wav.clone()))?, opts)
+    } catch {
+        e => { std.sys.Stdio.eprintln("Night Studio: ${e.detail}"); 1u8 }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } {
+        run(std.os.args())
+    }
+}

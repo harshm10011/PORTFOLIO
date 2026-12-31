@@ -1,0 +1,41 @@
+/// Shared pose, math, and deterministic PRNG helpers for Night Studio.
+namespace bloodshot.night_studio
+
+pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+
+pub fn hash01(seed: u64) -> f32 {
+    let mut x = seed ^ 0x9e3779b97f4a7c15u64
+    x = (x ^ (x >> 30u64)) * 0xbf58476d1ce4e5b9u64
+    x = (x ^ (x >> 27u64)) * 0x94d049bb133111ebu64
+    x = x ^ (x >> 31u64)
+    ((x & 0x00ffffffu64).to_f32()) / 16777215.0
+}
+
+pub fn smoothstep01(t: f32) -> f32 {
+    let c = ui.clamp01(t)
+    c * c * (3.0 - 2.0 * c)
+}
+
+pub fn at(x: f32, y: f32, z: f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.at(v(x, y, z))
+}
+
+pub fn scaled_at(x: f32, y: f32, z: f32, sx: f32, sy: f32, sz: f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.at(v(x, y, z)).scaled(sx, sy, sz)
+}
+
+pub fn rot_y_at(x: f32, y: f32, z: f32, angle: f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.at(v(x, y, z)).yaw(angle)
+}
+
+pub fn rot_x_at(x: f32, y: f32, z: f32, angle: f32) -> bloodshot.Transform3D {
+    bloodshot.Transform3D.at(v(x, y, z)).pitch(angle)
+}
+
+@derive(Copy)
+pub struct StudioParams {
+    pub level: i64
+    pub photo_fix: i64
+    pub draft: bool
+    pub ao_only: bool
+}

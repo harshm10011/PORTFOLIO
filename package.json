@@ -1,0 +1,27 @@
+{
+  "name": "harsh-3d-portfolio-studio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "workspaces": [
+    "apps/portfolio",
+    "apps/admin"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev-all.mjs",
+    "dev:api": "node apps/api/server.mjs",
+    "dev:portfolio": "npm --workspace=apps/portfolio run dev",
+    "dev:admin": "npm --workspace=apps/admin run dev",
+    "build": "npm --workspace=apps/portfolio run build && npm --workspace=apps/admin run build"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "three": "^0.176.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "vite": "^6.3.5"
+  }
+}

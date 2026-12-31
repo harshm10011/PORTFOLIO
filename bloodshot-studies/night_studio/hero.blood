@@ -1,0 +1,67 @@
+/// Hero assets: curved ultrawide peach monitor, neon Saturn sign, brass standing lamp, envelopes.
+namespace bloodshot.night_studio
+
+pub fn place_hero_assets(mut s: bloodshot.Scene3D, g: StudioMeshes, p: StudioParams, t_s: f32) {
+    let pm = peach_chassis_mat(p.level, p.ao_only)
+    let dm = dark_metal_mat(p.level, p.ao_only)
+    let bm = brass_mat(p.level, p.ao_only)
+
+    // 1. HERO: Curved Ultrawide Monitor on sleek dark anodized stand
+    let mx = -0.35
+    let my = 1.24
+    let mz = -1.94
+    s.instance(g.stand_slab, at(mx, 0.788, mz - 0.08), dm.clone())
+    s.instance(g.unit_box, scaled_at(mx, 0.96, mz - 0.14, 0.08, 0.36, 0.055), dm.clone())
+    s.instance(g.monitor_shell, at(mx, my, mz), pm)
+    s.instance(g.monitor_bezel, at(mx, my, mz + 0.024), dm.clone())
+
+    // Luminous pastel iridescent monitor screen display
+    let scr_em = if p.ao_only { v(0.0, 0.0, 0.0) } else if p.level >= 6 { v(1.15, 1.35, 2.25) } else { v(0.55, 0.65, 1.15) }
+    s.instance(g.monitor_screen, at(mx, my, mz + 0.032),
+        bloodshot.Material3D {
+            albedo: v(0.56, 0.62, 0.94), roughness: 0.14, metallic: 0.0
+            clearcoat: 0.85, coat_roughness: 0.04, emission: scr_em
+        })
+
+    // Keyboard & mouse
+    s.instance(g.unit_box, scaled_at(mx, 0.79, -1.40, 0.50, 0.026, 0.18), dm.clone())
+    s.instance(g.unit_box, scaled_at(mx + 0.38, 0.795, -1.40, 0.068, 0.028, 0.105),
+        peach_chassis_mat(p.level, p.ao_only))
+
+    // 2. Cutting mat + fanned wax-sealed envelopes + handheld retro console
+    s.instance(g.unit_box, scaled_at(0.86, 0.783, -1.62, 0.96, 0.010, 0.66),
+        bloodshot.Material3D { albedo: if p.ao_only { v(0.82, 0.82, 0.82) } else { v(0.065, 0.19, 0.42) }, roughness: 0.72 })
+    for ei in 0..5 {
+        let ang = -0.32 + ei.to_f32() * 0.16
+        let ex = 0.72 + ei.to_f32() * 0.085
+        let ez = -1.64 + (if ei < 2 { (2 - ei).to_f32() } else { (ei - 2).to_f32() }) * 0.02
+        s.instance(g.unit_box, rot_y_at(ex, 0.792 + ei.to_f32() * 0.004, ez, ang).scaled(0.24, 0.009, 0.16),
+            bloodshot.Material3D { albedo: if p.ao_only { v(0.82, 0.82, 0.82) } else { v(0.78, 0.73, 0.62) }, roughness: 0.84 })
+    }
+    // Retro handheld console with glowing teal screen
+    let con_em = if p.ao_only { v(0.0, 0.0, 0.0) } else if p.level >= 6 { v(0.45, 2.6, 2.0) } else { v(0.2, 0.95, 0.75) }
+    s.instance(g.unit_box, rot_y_at(1.18, 0.805, -1.28, -0.28).scaled(0.20, 0.036, 0.30),
+        bloodshot.Material3D { albedo: v(0.16, 0.13, 0.26), roughness: 0.38 })
+    s.instance(g.unit_box, rot_y_at(1.16, 0.826, -1.32, -0.28).scaled(0.14, 0.008, 0.11),
+        bloodshot.Material3D { albedo: v(0.18, 0.84, 0.68), roughness: 0.16, emission: con_em })
+
+    // 3. Standing brass floor lamp (accent color #1: warm amber)
+    s.instance(g.lamp_base, at(2.75, 0.022, -1.38), dm)
+    s.instance(g.lamp_pole, at(2.75, 1.16, -1.38), bm)
+    let lamp_em = if p.ao_only { v(0.0, 0.0, 0.0) } else if p.level >= 6 { v(10.0, 6.2, 2.6) } else { v(2.6, 1.8, 0.9) }
+    s.instance(g.lamp_shade, at(2.75, 2.30, -1.38),
+        bloodshot.Material3D {
+            albedo: v(1.0, 0.78, 0.48), roughness: 0.68
+            diffuse_transmission: 0.45, emission: lamp_em
+        })
+
+    // 4. Neon Saturn Sign (accent colors #2 pink & #3 cyan — max 3 accent colors rule!)
+    let pulse = 1.0 + std.f32.sin(t_s * 2.2) * 0.08
+    let pink_em = if p.ao_only { v(0.0, 0.0, 0.0) } else if p.level >= 6 { v(6.2 * pulse, 1.1 * pulse, 3.6 * pulse) } else { v(1.8, 0.35, 1.0) }
+    let cyan_em = if p.ao_only { v(0.0, 0.0, 0.0) } else if p.level >= 6 { v(0.8 * pulse, 5.8 * pulse, 6.4 * pulse) } else { v(0.25, 1.6, 1.8) }
+    s.instance(g.saturn_sphere, scaled_at(2.15, 3.04, -2.48, 1.0, 1.0, 0.38),
+        bloodshot.Material3D { albedo: v(1.0, 0.25, 0.62), roughness: 0.2, emission: pink_em })
+    let ring_xf = bloodshot.Transform3D.align_y(v(2.15, 3.04, -2.46), v(-0.34, 0.88, 0.32))
+    s.instance(g.saturn_ring, ring_xf,
+        bloodshot.Material3D { albedo: v(0.20, 0.92, 1.0), roughness: 0.18, emission: cyan_em })
+}

@@ -1,0 +1,398 @@
+{
+  "updatedAt": "2026-12-31T17:59:35.893Z",
+  "profile": {
+    "eyebrow": "HELLO, I'M",
+    "name": "Harsh Mehrotra",
+    "role": "Product Designer",
+    "pageTitle": "Harsh Mehrotra · Product Designer",
+    "badgeLeft": "PRODUCT DESIGN",
+    "badgeRight": "UI / UX",
+    "introBefore": "I design",
+    "introPill1": "digital products",
+    "introMid": ", build",
+    "introPill2": "3D & interactive",
+    "introAfter": "experiences, and turn ideas into shipped software.",
+    "scrollPrompt": "SCROLL TO EXPLORE ↓",
+    "resumeLabel": "Download résumé",
+    "resumeUrl": "https://example.com/harsh-mehrotra-resume.pdf",
+    "lampDefaultOn": true,
+    "accentColor": "#ff7a3d",
+    "secondaryColor": "#38bdf8"
+  },
+  "monitor": {
+    "osLabel": "HarshOS · Studio 1.0",
+    "wallpaperUrl": "/assets/monitor-wallpaper.png",
+    "caseStudiesTitle": "Case Studies",
+    "caseStudiesSubtitle": "Product design · Research & systems",
+    "vibeCodedTitle": "Vibe Coded",
+    "vibeCodedSubtitle": "Design + code · Shipped experiments"
+  },
+  "caseStudies": [
+    {
+      "id": "cs-1",
+      "title": "Pulse Workspace",
+      "subtitle": "Rethinking collaborative planning for small product teams",
+      "tag": "Product Design",
+      "year": "2026",
+      "accent": "#ff7a3d",
+      "linkType": "modal",
+      "url": "",
+      "summary": "A focused workspace concept combining async specs, timeline milestones, and live feedback into one calm canvas without notification fatigue.",
+      "problem": "Early-stage teams split product decisions across 4–5 disconnected tools, causing duplicated status updates and lost context between design and engineering.",
+      "solution": "Designed a unified thread-to-milestone workflow with inline review states, smart daily digests, and a keyboard-first command bar.",
+      "impact": "Prototype usability testing cut task handoff time by ~42% across 12 test sessions (placeholder metric — edit in Admin Panel).",
+      "role": "Lead Product Designer",
+      "duration": "6 weeks",
+      "coverColor": "linear-gradient(135deg, #2d2658 0%, #5b3b8c 55%, #e88d67 100%)",
+      "imageUrl": ""
+    },
+    {
+      "id": "cs-2",
+      "title": "Orbit Mobile Banking",
+      "subtitle": "Effortless spending insights and savings pots for Gen Z",
+      "tag": "Mobile UX",
+      "year": "2025",
+      "accent": "#38bdf8",
+      "linkType": "modal",
+      "url": "",
+      "summary": "Redesigned personal budgeting with visual cashflow timelines, one-tap recurring rules, and calm dark-mode charts that reward consistency.",
+      "problem": "Young adults abandoned traditional budgeting apps within two weeks because dense spreadsheets felt stressful and punitive.",
+      "solution": "Introduced visual weekly jars, bite-sized spending recaps, and automatic round-up goals backed by progressive disclosure.",
+      "impact": "Placeholder case study ready to replace with your real metrics, screenshots, and Figma/Behance deck URL.",
+      "role": "UI/UX Designer",
+      "duration": "5 weeks",
+      "coverColor": "linear-gradient(135deg, #0f2947 0%, #1e4d8c 55%, #38bdf8 100%)",
+      "imageUrl": ""
+    },
+    {
+      "id": "cs-3",
+      "title": "Tempo Design System",
+      "subtitle": "Cross-platform tokens, components, and motion guidelines",
+      "tag": "Design Systems",
+      "year": "2025",
+      "accent": "#a78bfa",
+      "linkType": "external",
+      "url": "https://figma.com",
+      "summary": "Accessible dark & light theme token architecture covering typography scales, spacing rhythm, interactive states, and spring micro-interactions.",
+      "problem": "Inconsistent spacing, contrast, and component variants slowed down feature delivery across web and mobile squads.",
+      "solution": "Created semantic design tokens mapped 1:1 to CSS variables and reusable Figma components with documentation.",
+      "impact": "Placeholder link points to Figma — update to your deck, Behance, or live Storybook URL in the Admin Panel.",
+      "role": "Design Systems",
+      "duration": "8 weeks",
+      "coverColor": "linear-gradient(135deg, #1d1b38 0%, #4c3688 55%, #a78bfa 100%)",
+      "imageUrl": ""
+    }
+  ],
+  "vibeProjects": [
+    {
+      "id": "vp-1",
+      "title": "3D Cozy Room Portfolio",
+      "tagline": "Interactive Blender + Three.js studio room with live CMS",
+      "tech": "Blender · Three.js · React",
+      "year": "2026",
+      "url": "http://localhost:5175",
+      "accent": "#ff7a3d",
+      "coverColor": "linear-gradient(135deg, #272255 0%, #61356e 52%, #e88b5a 100%)",
+      "imageUrl": ""
+    },
+    {
+      "id": "vp-2",
+      "title": "Studio Saturn Wallpaper",
+      "tagline": "Path-traced MetalRT artwork built in Bloodshot",
+      "tech": "Blood · Bloodshot · MetalRT",
+      "year": "2026",
+      "url": "http://localhost:5175",
+      "accent": "#38bdf8",
+      "coverColor": "linear-gradient(135deg, #1a224a 0%, #4d5ba6 55%, #f4a4a4 100%)",
+      "imageUrl": ""
+    },
+    {
+      "id": "vp-3",
+      "title": "Focus Timer Micro-App",
+      "tagline": "Minimal ambient Pomodoro timer with synthesized chimes",
+      "tech": "React · Web Audio API",
+      "year": "2026",
+      "url": "https://example.com",
+      "accent": "#34d399",
+      "coverColor": "linear-gradient(135deg, #0d2b2e 0%, #1c5c52 55%, #34d399 100%)",
+      "imageUrl": ""
+    },
+    {
+      "id": "vp-4",
+      "title": "Palette Lab",
+      "tagline": "Contrast-checked gradient & token generator for UI designers",
+      "tech": "TypeScript · Vite",
+      "year": "2025",
+      "url": "https://example.com",
+      "accent": "#f472b6",
+      "coverColor": "linear-gradient(135deg, #321638 0%, #7d2c68 55%, #f472b6 100%)",
+      "imageUrl": ""
+    },
+    {
+      "id": "vp-5",
+      "title": "Keycap Playground",
+      "tagline": "Tactile mechanical keyboard sound & theme customizer",
+      "tech": "Canvas · CSS 3D",
+      "year": "2025",
+      "url": "https://example.com",
+      "accent": "#fbbf24",
+      "coverColor": "linear-gradient(135deg, #2d2015 0%, #7a4c21 55%, #fbbf24 100%)",
+      "imageUrl": ""
+    }
+  ],
+  "experienceHeading": "My journey so far",
+  "experienceSub": "Add your internships, freelance work, and roles from the Admin Panel.",
+  "experiencePosterEyebrow": "2023 — PRESENT",
+  "experiencePosterQuote": "Exploring the intersection of product design, 3D visuals, and code.",
+  "experienceProgression": "VISUAL DESIGN  →  3D & MOTION  →  UI / UX  →  PRODUCT ENGINEERING",
+  "experience": [
+    {
+      "id": "exp-1",
+      "year": "2026",
+      "badge": "NOW",
+      "discipline": "Design & Code",
+      "company": "Independent Studio (Placeholder)",
+      "role": "Product Designer & Creative Builder",
+      "period": "2026 – Present",
+      "location": "India · Remote",
+      "summary": "Crafting interactive web experiences, design systems, and 3D prototypes powered by modern frontend tooling and AI workflows."
+    },
+    {
+      "id": "exp-2",
+      "year": "2025",
+      "badge": "",
+      "discipline": "UI / UX Design",
+      "company": "Sample Product Lab (Placeholder)",
+      "role": "Product Design Intern",
+      "period": "2025 – 2026",
+      "location": "Remote",
+      "summary": "Collaborated on end-to-end feature flows, wireframes, responsive component kits, and interactive usability prototypes."
+    },
+    {
+      "id": "exp-3",
+      "year": "2024",
+      "badge": "",
+      "discipline": "3D & Visuals",
+      "company": "Freelance Projects (Placeholder)",
+      "role": "3D & Motion Designer",
+      "period": "2024 – 2025",
+      "location": "India",
+      "summary": "Built stylized Blender scenes, motion titles, and brand visuals for indie creators and student startups."
+    }
+  ],
+  "beyondHeading": "The notice board",
+  "beyondSub": "What I'm exploring and building outside day-to-day work.",
+  "beyondWork": [
+    {
+      "id": "bw-1",
+      "tag": "ON A MISSION",
+      "title": "Design + Engineering",
+      "body": "Bridging thoughtful product design with real code, interactive 3D worlds, and fast creative tools.",
+      "color": "#ff9b54",
+      "rotate": -3
+    },
+    {
+      "id": "bw-2",
+      "tag": "BUILDING",
+      "title": "Creative Experiments",
+      "body": "Shipping bite-sized tools, shaders, Blender rooms, and Bloodshot visuals to sharpen both taste and engineering.",
+      "color": "#76c893",
+      "rotate": 2.5
+    },
+    {
+      "id": "bw-3",
+      "tag": "LEARNING",
+      "title": "Real-Time 3D & AI",
+      "body": "Experimenting with WebGL, procedural materials, and AI-assisted workflows to move from sketch to working app in hours.",
+      "color": "#f28482",
+      "rotate": -2
+    },
+    {
+      "id": "bw-4",
+      "tag": "GOAL",
+      "title": "Ship Every Month",
+      "body": "Publishing one polished case study or interactive prototype every month — editable directly from my Admin Panel.",
+      "color": "#b8a1f5",
+      "rotate": 3
+    }
+  ],
+  "bookshelfHeading": "One book stands out",
+  "bookshelfSub": "Click the glowing peach book to open my story — or pull the lamp chain.",
+  "bookshelf": [
+    {
+      "id": "bk-1",
+      "label": "DESIGN",
+      "color": "#ff9b54"
+    },
+    {
+      "id": "bk-2",
+      "label": "GRID",
+      "color": "#76c893"
+    },
+    {
+      "id": "bk-3",
+      "label": "TYPE",
+      "color": "#f28482"
+    },
+    {
+      "id": "bk-4",
+      "label": "ORBIT",
+      "color": "#b8a1f5"
+    },
+    {
+      "id": "bk-5",
+      "label": "CODE",
+      "color": "#3b82f6"
+    },
+    {
+      "id": "bk-6",
+      "label": "MOTION",
+      "color": "#eab308"
+    },
+    {
+      "id": "bk-7",
+      "label": "COLOR",
+      "color": "#2dd4bf"
+    },
+    {
+      "id": "bk-8",
+      "label": "SYSTEMS",
+      "color": "#f472b6"
+    },
+    {
+      "id": "bk-9",
+      "label": "PLAY",
+      "color": "#fb923c"
+    },
+    {
+      "id": "bk-10",
+      "label": "CRAFT",
+      "color": "#60a5fa"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "ch-1",
+      "number": "01",
+      "title": "Where It Started",
+      "body": "Curious about how things look and work under the hood, I started tinkering with digital art, interfaces, and small web experiments. Over time, visual storytelling blended naturally with building interactive products people can actually click, explore, and enjoy.",
+      "caption": "Edit every chapter in the Admin Panel.",
+      "motif": "spark"
+    },
+    {
+      "id": "ch-2",
+      "number": "02",
+      "title": "How I Work",
+      "body": "I like turning messy problems into clear, calm flows. Starting from quick sketches and working prototypes lets ideas get tested early — keeping the focus on clarity, tactile polish, and real user impact rather than endless slides.",
+      "caption": "Sketches → prototypes → shipped polish.",
+      "motif": "grid"
+    },
+    {
+      "id": "ch-3",
+      "number": "03",
+      "title": "Designing & Building",
+      "body": "Working across Figma, Blender, React, Three.js, and experimental toolchains like Bloodshot helps me prototype the final feeling directly — motion, lighting, spacing, and responsiveness all in one loop.",
+      "caption": "Where visual craft meets working code.",
+      "motif": "orbit"
+    },
+    {
+      "id": "ch-4",
+      "number": "04",
+      "title": "Outside Work",
+      "body": "When I'm away from the screen, I'm usually exploring music, games, cinema lighting, and new creative tools. Good atmosphere in everyday spaces feeds directly back into the interfaces I build.",
+      "caption": "Swap in your own hobbies & story anytime.",
+      "motif": "moon"
+    },
+    {
+      "id": "ch-5",
+      "number": "05",
+      "title": "What's Next?",
+      "body": "I'm excited about building memorable products, collaborating with sharp teams, and pushing the boundaries of interactive web design. If you're working on something ambitious, let's talk.",
+      "caption": "Open to collaborations & new roles.",
+      "motif": "compass"
+    }
+  ],
+  "kindWordsHeading": "Letters",
+  "kindWordsSub": "Placeholder testimonials — replace with real notes from teammates in the Admin Panel.",
+  "kindWords": [
+    {
+      "id": "kw-1",
+      "seal": "A",
+      "name": "Aarav Sharma (Sample)",
+      "role": "Product Manager · Placeholder",
+      "quote": "Replace this sample envelope with a note from someone you've collaborated with. Edit names, roles, seals, and quotes live from the Admin Panel."
+    },
+    {
+      "id": "kw-2",
+      "seal": "M",
+      "name": "Maya Verma (Sample)",
+      "role": "Frontend Engineer · Placeholder",
+      "quote": "Harsh cares deeply about interaction details and thinks through edge cases before handoff, making engineering collaboration smooth and fast."
+    },
+    {
+      "id": "kw-3",
+      "seal": "R",
+      "name": "Rohan Iyer (Sample)",
+      "role": "Design Lead · Placeholder",
+      "quote": "A rare mix of visual taste and willingness to build prototypes in code. Always brings fresh interactive ideas to the table."
+    },
+    {
+      "id": "kw-4",
+      "seal": "S",
+      "name": "Sneha Patel (Sample)",
+      "role": "Founder · Placeholder",
+      "quote": "Quick to understand complex requirements and translate them into clean, approachable screens that users instantly get."
+    },
+    {
+      "id": "kw-5",
+      "seal": "K",
+      "name": "Kabir Rao (Sample)",
+      "role": "3D Artist · Placeholder",
+      "quote": "Thoughtful lighting, sharp eye for composition, and relentless curiosity for learning new creative tools."
+    }
+  ],
+  "console": {
+    "brand": "PIXEL · LINK",
+    "heading": "Find me online",
+    "sub": "Interactive mini link console — edit all social URLs in the Admin Panel.",
+    "screenTitle": "LINK QUEST",
+    "screenHint": "Use D-pad or arrow keys to collect stars & open links!"
+  },
+  "socialLinks": [
+    {
+      "id": "sl-1",
+      "label": "LinkedIn",
+      "handle": "linkedin.com/in/your-handle",
+      "url": "https://linkedin.com",
+      "icon": "linkedin"
+    },
+    {
+      "id": "sl-2",
+      "label": "X / Twitter",
+      "handle": "@yourhandle",
+      "url": "https://x.com",
+      "icon": "twitter"
+    },
+    {
+      "id": "sl-3",
+      "label": "GitHub",
+      "handle": "github.com/yourhandle",
+      "url": "https://github.com",
+      "icon": "github"
+    },
+    {
+      "id": "sl-4",
+      "label": "Email",
+      "handle": "hello@example.com",
+      "url": "mailto:hello@example.com",
+      "icon": "mail"
+    },
+    {
+      "id": "sl-5",
+      "label": "Portfolio Admin",
+      "handle": "localhost:5174",
+      "url": "http://localhost:5174",
+      "icon": "globe"
+    }
+  ]
+}

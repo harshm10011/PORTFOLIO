@@ -1,0 +1,14 @@
+/// Procedural ambient soundtrack synced to the camera beats (smooth fade envelopes, zero clicks).
+namespace bloodshot.night_studio
+
+pub fn render_soundtrack(wav_path: str, dur_ns: u64) needs { std.sys.Fs } fails { bloodshot.Error } {
+    let dur_s = bloodshot.secs(dur_ns).to_f64()
+    let tr = audio.sfx.Track.new(dur_ns, 48000u32)
+    // Soft deep studio room bed (midnight drone + subtle warmth)
+    tr.add_studio_bed(dur_s, 110.0, -24.0)
+    // Subtle synced harmonic chimes matching the camera reveal moments
+    tr.add_harmonic_tick(0.35, 330.0, -0.25, -22.0)
+    tr.add_harmonic_tick(1.45, 440.0, 0.18, -21.0)
+    tr.add_anticipation_riser(dur_s - 0.15, 0.45, -26.0)
+    bloodshot.write_wav_i16(wav_path, tr.master_clean(-20.0, -2.5))?
+}
