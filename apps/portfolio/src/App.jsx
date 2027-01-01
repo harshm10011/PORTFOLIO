@@ -91,23 +91,41 @@ export default function App() {
   const wheelLock = useRef(false);
 
   const activeSection = SECTIONS[activeIdx].id;
+  const isLocalDev =
+    typeof window !== "undefined" &&
+    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
 
-  // Fetch initial content + open SSE live-sync stream
+  // Fetch initial content (live API on localhost, baked /content.json snapshot on static deploys)
   useEffect(() => {
     let mounted = true;
     async function load() {
-      try {
-        const res = await fetch("/api/content");
-        const data = await res.json();
-        if (!mounted) return;
-        setContent(data);
-        setLampOn(data?.profile?.lampDefaultOn ?? true);
-        if (data?.profile?.pageTitle) document.title = data.profile.pageTitle;
-      } catch (err) {
-        console.error("Failed to fetch /api/content:", err);
+      const urls = isLocalDev ? ["/api/content", "/content.json"] : ["/content.json"];
+      for (const url of urls) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const ct = res.headers.get("content-type") || "";
+          if (!ct.includes("json")) continue;
+          const data = await res.json();
+          if (!mounted) return;
+          setContent(data);
+          setLampOn(data?.profile?.lampDefaultOn ?? true);
+          if (data?.profile?.pageTitle) document.title = data.profile.pageTitle;
+          if (url === "/content.json" && !isLocalDev) setLiveStatus("published");
+          return;
+        } catch {
+          // Try next fallback URL
+        }
       }
+      if (mounted) setLiveStatus("offline");
     }
     load();
+
+    if (!isLocalDev) {
+      return () => {
+        mounted = false;
+      };
+    }
 
     const es = new EventSource("/api/events");
     es.addEventListener("connected", () => setLiveStatus("live"));
@@ -122,7 +140,7 @@ export default function App() {
       mounted = false;
       es.close();
     };
-  }, []);
+  }, [isLocalDev]);
 
   // Clock for Monitor OS
   useEffect(() => {
@@ -237,17 +255,23 @@ export default function App() {
       {/* Ambient radial vignette */}
       <div className="scene-vignette" />
 
-      {/* Top Bar: Sync indicator + Admin shortcut + Resume pill */}
+      {/* Top Bar: Sync indicator + Admin shortcut (local only) + Resume pill */}
       <header className="top-bar">
-        <div className={`sync-pill ${liveStatus}`}>
-          <span className="sync-dot" />
-          {liveStatus === "synced" ? "Updated live!" : liveStatus === "live" ? "Live CMS" : "Connecting"}
-        </div>
+        {isLocalDev ? (
+          <div className={`sync-pill ${liveStatus}`}>
+            <span className="sync-dot" />
+            {liveStatus === "synced" ? "Updated live!" : liveStatus === "live" ? "Live CMS" : "Connecting"}
+          </div>
+        ) : (
+          <div />
+        )}
         <div className="top-actions">
-          <a className="admin-link-pill" href="http://localhost:5174" target="_blank" rel="noreferrer" title="Open Admin Panel">
-            <Settings size={14} />
-            <span>Admin</span>
-          </a>
+          {isLocalDev && (
+            <a className="admin-link-pill" href="http://localhost:5174" target="_blank" rel="noreferrer" title="Open Admin Panel">
+              <Settings size={14} />
+              <span>Admin</span>
+            </a>
+          )}
           {profile.resumeUrl && (
             <a className="resume-pill" href={profile.resumeUrl} target="_blank" rel="noreferrer">
               {profile.resumeLabel || "Download résumé"}
